@@ -28,8 +28,8 @@ const WatchNabar = () => {
       <Stack
         sx={{
           "& img": {
-            width: { xs: isNative ? 84 : 52, md: 100 },
-            height: { xs: isNative ? 84 : 52, md: 100 },
+            width: { xs: isNative ? 84 : 52, md: 100, lg: 120 },
+            height: { xs: isNative ? 84 : 52, md: 100, lg: 120 },
           },
         }}
       >
@@ -65,13 +65,17 @@ const WatchNabar = () => {
               boxShadow: (theme) =>
                 `0 3px 10px 4px ${theme.palette.secondary.main}`,
               "& .MuiSvgIcon-root": {
-                scale: 1.4,
-                transition: "all 0.3s ease-out",
+                scale: 1.2,
+                transition: "all 0.3s ease",
               },
             },
           }}
         >
-          <ArrowBack sx={{ fontSize: { xs: isNative ? 32 : 24, md: 32 } }} />
+          <ArrowBack
+            sx={{
+              fontSize: { xs: isNative ? 32 : 26, sm: 32, md: 36, lg: 45 },
+            }}
+          />
         </IconButton>
       </Stack>
     </Stack>

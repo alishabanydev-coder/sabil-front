@@ -12,8 +12,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { countAppView } from "../services/reactionsApi";
 
 const HUD_HIDE_MS = 5000;
-const DESKTOP_HUD_HIDE_MS = 4000;
-const DESKTOP_FULLSCREEN_HUD_HIDE_MS = 4000;
+/** After play / pause (desktop). */
+const DESKTOP_PLAY_PAUSE_HUD_HIDE_MS = 4000;
+/** After cursor move on the video (desktop). */
+const DESKTOP_CURSOR_HUD_HIDE_MS = 2000;
 export const FULLSCREEN_ANIM_MS = 380;
 const WATCHED_AFTER_SECONDS = 30;
 const FIRST_VIEW_SECONDS = 30;
@@ -43,7 +45,6 @@ export const PLYR_DESKTOP_CONTROLS = [
   "settings",
   "pip",
   "airplay",
-  "fullscreen",
 ] as const;
 
 /** Compact bar for the Capacitor app. Volume is system-level on phones. */
@@ -124,7 +125,10 @@ function injectPlyrVolumeSetting(player: PlyrPlayer) {
   input.setAttribute("aria-label", "Volume");
 
   const syncInput = () => {
-    input.value = String(player.muted ? 0 : player.volume);
+    const value = player.muted ? 0 : player.volume;
+    input.value = String(value);
+    const max = Number(input.max) || 1;
+    input.style.setProperty("--volume-pct", `${(value / max) * 100}%`);
   };
 
   input.addEventListener("pointerdown", (event) => {
@@ -137,8 +141,14 @@ function injectPlyrVolumeSetting(player: PlyrPlayer) {
     const nextVolume = Number(input.value);
     player.volume = nextVolume;
     player.muted = nextVolume === 0;
+    const max = Number(input.max) || 1;
+    input.style.setProperty(
+      "--volume-pct",
+      `${(nextVolume / max) * 100}%`
+    );
   });
   player.on("volumechange", syncInput);
+  syncInput();
 
   row.append(label, input);
   menu.appendChild(row);
@@ -499,39 +509,66 @@ export function useWatchPlyrPlayer({
     }
   }, []);
 
-  const scheduleHudHide = useCallback(() => {
-    clearHudHide();
+  const isExpandedPlayer = useCallback(() => {
+    return (
+      isFullscreenRef.current ||
+      fsPhaseRef.current === "fullscreen" ||
+      fsPhaseRef.current === "entering" ||
+      Boolean(playerRef.current?.fullscreen.active)
+    );
+  }, []);
 
-    if (!isPlaybackActiveRef.current) {
-      return;
-    }
+  /** Minimal + not playing: controls stay up (no auto-hide). */
+  const shouldPinControls = useCallback(() => {
+    return !isExpandedPlayer() && !isPlayingRef.current;
+  }, [isExpandedPlayer]);
 
-    hudHideTimeoutRef.current = window.setTimeout(
-      () => {
+  const scheduleHudHide = useCallback(
+    (delayMs?: number) => {
+      clearHudHide();
+
+      if (shouldPinControls()) {
+        return;
+      }
+
+      const delay =
+        delayMs ?? (isNative ? HUD_HIDE_MS : DESKTOP_PLAY_PAUSE_HUD_HIDE_MS);
+
+      hudHideTimeoutRef.current = window.setTimeout(() => {
         hudHideTimeoutRef.current = null;
-        if (!isPlayingRef.current || !isPlaybackActiveRef.current) {
+        if (shouldPinControls()) {
           return;
         }
-
         setHudVisible(false);
         playerRef.current?.toggleControls(false);
-      },
-      isNative
-        ? HUD_HIDE_MS
-        : isFullscreenRef.current
-        ? DESKTOP_FULLSCREEN_HUD_HIDE_MS
-        : DESKTOP_HUD_HIDE_MS
-    );
-  }, [clearHudHide, isNative]);
+      }, delay);
+    },
+    [clearHudHide, isNative, shouldPinControls]
+  );
 
-  const revealHud = useCallback(() => {
+  const pinHud = useCallback(() => {
+    clearHudHide();
     setHudVisible(true);
     playerRef.current?.toggleControls(true);
-    scheduleHudHide();
-  }, [scheduleHudHide]);
+  }, [clearHudHide]);
+
+  const revealHud = useCallback(
+    (delayMs?: number) => {
+      setHudVisible(true);
+      playerRef.current?.toggleControls(true);
+      if (shouldPinControls()) {
+        clearHudHide();
+        return;
+      }
+      scheduleHudHide(delayMs);
+    },
+    [clearHudHide, scheduleHudHide, shouldPinControls]
+  );
 
   const revealHudRef = useRef(revealHud);
   revealHudRef.current = revealHud;
+  const pinHudRef = useRef(pinHud);
+  pinHudRef.current = pinHud;
   const scheduleHudHideRef = useRef(scheduleHudHide);
   scheduleHudHideRef.current = scheduleHudHide;
 
@@ -675,7 +712,8 @@ export function useWatchPlyrPlayer({
       fsPhaseRef.current = "idle";
       setIsFullscreen(false);
       setIsLifted(false);
-      setHudVisible(true);
+      // Minimal + paused after escape: keep controls pinned.
+      pinHudRef.current();
     };
 
     const onEnd = (event: TransitionEvent) => {
@@ -826,6 +864,55 @@ export function useWatchPlyrPlayer({
     };
   }, [handleExitFullscreen]);
 
+  // Desktop Space: play / pause (skip when typing in a field).
+  useEffect(() => {
+    if (isNative) {
+      return;
+    }
+
+    const onSpace = (event: KeyboardEvent) => {
+      if (event.key !== " " && event.code !== "Space") {
+        return;
+      }
+
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          target.isContentEditable
+        ) {
+          return;
+        }
+      }
+
+      if (unavailableRef.current) {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (!startedRef.current) {
+        beginPlayback();
+        return;
+      }
+
+      handleTogglePlayback();
+      revealHudRef.current();
+    };
+
+    window.addEventListener("keydown", onSpace);
+    return () => {
+      window.removeEventListener("keydown", onSpace);
+    };
+  }, [isNative, beginPlayback, handleTogglePlayback]);
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container || !youtubeId) {
@@ -840,6 +927,7 @@ export function useWatchPlyrPlayer({
     let cancelled = false;
     let player: PlyrPlayer | null = null;
     let syncDesktopFullscreen: (() => void) | null = null;
+    let cleanupControlsMove: (() => void) | null = null;
 
     const setup = async () => {
       const PlyrModule = await import("plyr");
@@ -877,7 +965,8 @@ export function useWatchPlyrPlayer({
         autoplay: false,
         autopause: true,
         clickToPlay: false,
-        hideControls: !isNative,
+        // We own show/hide so controls can stay up ~4s after play (cover YT chrome).
+        hideControls: false,
         ratio: "16:9",
         controls: [
           ...(isNative ? PLYR_NATIVE_CONTROLS : PLYR_DESKTOP_CONTROLS),
@@ -1060,7 +1149,10 @@ export function useWatchPlyrPlayer({
         if (!unavailableRef.current && hasFrameRef.current) {
           setShowSpinner(false);
         }
-        scheduleHudHideRef.current();
+        // Play: keep controls up (4s desktop) to cover YT overlays.
+        revealHudRef.current(
+          isNative ? HUD_HIDE_MS : DESKTOP_PLAY_PAUSE_HUD_HIDE_MS
+        );
       });
       player.on("waiting", () => {
         isPlaybackActiveRef.current = false;
@@ -1076,14 +1168,18 @@ export function useWatchPlyrPlayer({
       player.on("pause", () => {
         isPlayingRef.current = false;
         isPlaybackActiveRef.current = false;
-        clearHudHide();
         setIsPlaying(false);
         if (hasPlayedRef.current && !unavailableRef.current) {
           setShowSpinner(false);
         }
-        setHudVisible(true);
-        if (isFullscreenRef.current || player?.fullscreen.active) {
-          revealHudRef.current();
+        if (shouldPinControls()) {
+          // Minimal + paused (escape / finished shrink): controls stay.
+          pinHudRef.current();
+        } else {
+          // Expanded pause: keep controls up briefly to cover YT overlays.
+          revealHudRef.current(
+            isNative ? HUD_HIDE_MS : DESKTOP_PLAY_PAUSE_HUD_HIDE_MS
+          );
         }
         if (player) {
           flushProgress(player);
@@ -1095,7 +1191,6 @@ export function useWatchPlyrPlayer({
         clearHudHide();
         setIsPlaying(false);
         setShowSpinner(false);
-        setHudVisible(true);
         if (player) {
           flushProgress(player, true);
         }
@@ -1108,6 +1203,8 @@ export function useWatchPlyrPlayer({
         } else if (player?.fullscreen.active) {
           player.fullscreen.exit();
         }
+        // Minimal ended (or after shrink): controls stay.
+        pinHudRef.current();
       });
       player.on("controlsshown", () => {
         if (!isFullscreenRef.current) {
@@ -1127,6 +1224,24 @@ export function useWatchPlyrPlayer({
       });
 
       playerRef.current = player;
+
+      // Cursor move: 2s on desktop while expanded/playing; pinned when minimal+paused.
+      const host = player.elements.container;
+      const onControlsPointerMove = () => {
+        if (!startedRef.current || isNative) {
+          return;
+        }
+        if (shouldPinControls()) {
+          pinHudRef.current();
+          return;
+        }
+        revealHudRef.current(DESKTOP_CURSOR_HUD_HIDE_MS);
+      };
+      host?.addEventListener("mousemove", onControlsPointerMove);
+      cleanupControlsMove = () => {
+        host?.removeEventListener("mousemove", onControlsPointerMove);
+      };
+
       tryStartFromGesture();
     };
 
@@ -1148,6 +1263,7 @@ export function useWatchPlyrPlayer({
     return () => {
       cancelled = true;
       window.removeEventListener("pagehide", onPageHide);
+      cleanupControlsMove?.();
       if (syncDesktopFullscreen) {
         document.removeEventListener("fullscreenchange", syncDesktopFullscreen);
       }

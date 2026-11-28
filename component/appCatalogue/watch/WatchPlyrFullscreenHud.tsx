@@ -89,31 +89,31 @@ const WatchPlyrFullscreenHud = ({
       />
 
       {!isInline ? (
-      <IconButton
-        aria-label="Exit fullscreen"
-        aria-hidden={!showExit}
-        tabIndex={showExit ? 0 : -1}
-        onPointerDown={handleExitPointerDown}
-        sx={{
-          position: "absolute",
-          top: "max(12px, env(safe-area-inset-top, 0px))",
-          right: "max(12px, env(safe-area-inset-left, 0px))",
-          zIndex: 50,
-          pointerEvents: showExit ? "auto" : "none",
-          opacity: showExit ? 1 : 0,
-          transform: showExit ? "scale(1)" : "scale(0.92)",
-          transition: "opacity 0.2s ease, transform 0.2s ease",
-          bgcolor: "secondary.main",
-          color: "white",
-          boxShadow: (theme) =>
-            `0 2px 10px 2px ${theme.palette.secondary.main}`,
-          "&:hover": {
+        <IconButton
+          aria-label="Exit fullscreen"
+          aria-hidden={!showExit}
+          tabIndex={showExit ? 0 : -1}
+          onPointerDown={handleExitPointerDown}
+          sx={{
+            position: "absolute",
+            top: "max(12px, env(safe-area-inset-top, 0px))",
+            right: "max(12px, env(safe-area-inset-left, 0px))",
+            zIndex: 50,
+            pointerEvents: showExit ? "auto" : "none",
+            opacity: showExit ? 1 : 0,
+            transform: showExit ? "scale(1)" : "scale(0.92)",
+            transition: "opacity 0.2s ease, transform 0.2s ease",
             bgcolor: "secondary.main",
-          },
-        }}
-      >
-        <ArrowBack sx={{ fontSize: 32 }} />
-      </IconButton>
+            color: "white",
+            boxShadow: (theme) =>
+              `0 2px 10px 2px ${theme.palette.secondary.main}`,
+            "&:hover": {
+              bgcolor: "secondary.main",
+            },
+          }}
+        >
+          <ArrowBack sx={{ fontSize: 32 }} />
+        </IconButton>
       ) : null}
 
       <Stack
@@ -128,12 +128,18 @@ const WatchPlyrFullscreenHud = ({
           top: "50%",
           left: "50%",
           zIndex: 3,
-          width: centerButtonSize,
-          height: centerButtonSize,
-          minWidth: centerButtonSize,
-          minHeight: centerButtonSize,
-          maxWidth: centerButtonSize,
-          maxHeight: centerButtonSize,
+          width: "9vh",
+          height: "9vh",
+          minWidth: "9vh",
+          minHeight: "9vh",
+          maxWidth: "9vh",
+          maxHeight: "9vh",
+          // width: centerButtonSize,
+          // height: centerButtonSize,
+          // minWidth: centerButtonSize,
+          // minHeight: centerButtonSize,
+          // maxWidth: centerButtonSize,
+          // maxHeight: centerButtonSize,
           p: 0,
           m: 0,
           border: 0,
@@ -145,6 +151,7 @@ const WatchPlyrFullscreenHud = ({
           justifyContent: "center",
           pointerEvents: visible ? "auto" : "none",
           opacity: visible ? 1 : 0,
+          cursor: "pointer",
           transform: visible
             ? "translate(-50%, -50%) scale(1)"
             : "translate(-50%, -50%) scale(0.92)",
@@ -158,11 +165,12 @@ const WatchPlyrFullscreenHud = ({
         }}
       >
         {isPlaying ? (
-          <PauseRounded sx={{ fontSize: centerIconSize, color: "common.white" }} />
-        ) : (
-          <PlayArrowRounded
-            sx={{ fontSize: centerIconSize, color: "common.white" }}
+          <PauseRounded
+            // sx={{ fontSize: centerIconSize, color: "common.white" }}
+            sx={{ fontSize: "9vh", color: "common.white" }}
           />
+        ) : (
+          <PlayArrowRounded sx={{ fontSize: "9vh", color: "common.white" }} />
         )}
       </Stack>
     </Stack>

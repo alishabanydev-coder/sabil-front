@@ -154,7 +154,8 @@ const WatchPlyrPlayer = ({
         bgcolor: "#000",
         "--plyr-color-main": theme.palette.primary.main,
         "--plyr-range-fill-background": theme.palette.primary.main,
-        "--plyr-range-thumb-background": theme.palette.primary.main,
+        "--plyr-range-thumb-background": "#fff",
+        "--plyr-video-range-track-background": "rgba(158, 158, 158, 0.9)",
         "--plyr-video-control-background-hover": theme.palette.primary.main,
         "--plyr-audio-control-background-hover": theme.palette.primary.main,
         "--plyr-control-toggle-checked-background": theme.palette.primary.main,
@@ -254,18 +255,21 @@ const WatchPlyrPlayer = ({
               sx={{
                 position: "absolute",
                 top: "max(12px, env(safe-area-inset-top, 0px))",
-                right: "max(12px, env(safe-area-inset-right, 0px))",
+                right: "max(15px, env(safe-area-inset-right, 0px))",
                 zIndex: 100,
                 bgcolor: "secondary.main",
                 color: "white",
-                boxShadow: (t) =>
-                  `0 2px 10px 2px ${t.palette.secondary.main}`,
+                boxShadow: (t) => `0 2px 10px 2px ${t.palette.secondary.main}`,
                 "&:hover": {
                   bgcolor: "secondary.main",
                 },
               }}
             >
-              <ArrowBack sx={{ fontSize: 32 }} />
+              <ArrowBack
+                sx={{
+                  fontSize: { xs: isNative ? 32 : 26, sm: 32, md: 36, lg: 45 },
+                }}
+              />
             </IconButton>
           ) : null}
         </Stack>
@@ -298,9 +302,7 @@ const WatchPlyrPlayer = ({
       {isFullscreen && plyrRoot
         ? createPortal(
             <WatchPlyrFullscreenHud
-              centerButtonSize={
-                isNative ? NATIVE_PLAY_BUTTON_SIZE : 72
-              }
+              centerButtonSize={isNative ? NATIVE_PLAY_BUTTON_SIZE : 72}
               centerIconSize={isNative ? NATIVE_PLAY_ICON_SIZE : 56}
               visible={hudVisible}
               // Shell owns the back button so it stays above poster/loader.
@@ -318,9 +320,7 @@ const WatchPlyrPlayer = ({
         ? createPortal(
             <WatchPlyrFullscreenHud
               variant="inline"
-              centerButtonSize={
-                isNative ? NATIVE_PLAY_BUTTON_SIZE : 72
-              }
+              centerButtonSize={isNative ? NATIVE_PLAY_BUTTON_SIZE : 72}
               centerIconSize={isNative ? NATIVE_PLAY_ICON_SIZE : 56}
               visible={hudVisible}
               isPlaying={isPlaying}

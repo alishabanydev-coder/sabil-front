@@ -3,43 +3,73 @@
 .watch-plyr {
   width: 100%;
   height: 100%;
+  /* Timeline: white thumb, gray remaining track (played fill = primary.main from the player). */
+  --plyr-range-thumb-background: #fff;
+  --plyr-video-range-track-background: rgba(158, 158, 158, 0.9);
+  --plyr-audio-range-track-background: rgba(158, 158, 158, 0.9);
 }
 
-.watch-plyr--desktop {
-  --plyr-control-icon-size: 25px;
-  --plyr-control-spacing: 12px;
-  --plyr-font-size-base: 15px;
-  --plyr-font-size-time: 16px;
-  --plyr-range-track-height: 8px;
-  --plyr-range-thumb-height: 20px;
+/* Larger control bar + darker cover — desktop widths only. */
+@media (min-width: 900px) {
+  .watch-plyr--desktop {
+    --plyr-control-icon-size: 38px;
+    --plyr-control-spacing: 15px;
+    --plyr-font-size-base: 18px;
+    --plyr-font-size-time: 21px;
+    --plyr-range-track-height: 12px;
+    --plyr-range-thumb-height: 24px;
+    --plyr-range-thumb-background: #fff;
+    --plyr-video-controls-background: linear-gradient(
+      transparent,
+      rgba(0, 0, 0, 0.75) 45%,
+      rgba(0, 0, 0, 1)
+    );
+  }
+
+  /* Chrome ignores the thumb variable, so size the position circle here. */
+  .watch-plyr--desktop .plyr__progress input[type="range"]::-webkit-slider-thumb {
+    width: 30px;
+    height: 30px;
+    margin-top: -9px;
+    background: #fff;
+  }
+
+  .watch-plyr--desktop .plyr__progress input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    background: #fff;
+  }
 }
 
-/* Chrome ignores the thumb variable, so size the position circle here. */
-.watch-plyr--desktop .plyr__progress input[type="range"]::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  margin-top: -8px;
+/* Timeline scrubber thumb stays white (volume uses the theme accent). */
+.watch-plyr .plyr__progress input[type="range"]::-webkit-slider-thumb {
+  background: #fff;
 }
 
-.watch-plyr--desktop .plyr__progress input[type="range"]::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
+.watch-plyr .plyr__progress input[type="range"]::-moz-range-thumb {
+  background: #fff;
 }
 
 @media (max-width: 899px) {
   .watch-plyr--desktop {
-    --plyr-control-icon-size: 18px;
-    --plyr-control-spacing: 6px;
-    --plyr-font-size-base: 12px;
-    --plyr-font-size-time: 11px;
-    --plyr-range-track-height: 4px;
-    --plyr-range-thumb-height: 16px;
+    --plyr-control-icon-size: 38px;
+    --plyr-control-spacing: 15px;
+    --plyr-font-size-base: 18px;
+    --plyr-font-size-time: 21px;
+    --plyr-range-track-height: 12px;
+    --plyr-range-thumb-height: 24px;
+    --plyr-range-thumb-background: #fff;
+    --plyr-video-controls-background: linear-gradient(
+      transparent,
+      rgba(0, 0, 0, 0.75) 45%,
+      rgba(0, 0, 0, 1)
+    );
   }
 
   .watch-plyr--desktop .plyr__progress input[type="range"]::-webkit-slider-thumb {
-    width: 16px;
-    height: 16px;
-    margin-top: -6px;
+    width: 24px;
+    height: 24px;
+    margin-top: -7px;
   }
 
   .watch-plyr--desktop .plyr__progress input[type="range"]::-moz-range-thumb {
@@ -79,8 +109,8 @@
   }
 
   .watch-plyr--desktop .plyr__menu__container {
-    --plyr-font-size-base: 13px;
-    --plyr-font-size-menu: 13px;
+    --plyr-font-size-base: 16px;
+    --plyr-font-size-menu: 16px;
     --plyr-range-track-height: 4px;
     --plyr-range-thumb-height: 14px;
     right: 0;
@@ -304,25 +334,33 @@
 }
 
 .watch-plyr .plyr--video .watch-plyr-volume-setting input[type="range"]::-webkit-slider-runnable-track {
-  height: 4px;
-  background-color: #c5c8ce;
+  height: 8px;
+  cursor: "pointer";
+  background: linear-gradient(
+    to right,
+    var(--plyr-color-main, #5c0c97) 0%,
+    var(--plyr-color-main, #5c0c97) var(--volume-pct, 0%),
+    #c5c8ce var(--volume-pct, 0%),
+    #c5c8ce 100%
+  );
 }
 
 .watch-plyr .watch-plyr-volume-setting input[type="range"]::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  cursor: 'pointer'
   /* background: #5f6670; */
 }
 
 .watch-plyr .plyr--video .watch-plyr-volume-setting input[type="range"]::-moz-range-track {
-  height: 4px;
+  height: 6px;
   background-color: #c5c8ce;
 }
 
 .watch-plyr .watch-plyr-volume-setting input[type="range"]::-moz-range-progress {
-  height: 4px;
-  background-color: #8b919a;
+  height: 6px;
+  background-color: var(--plyr-color-main, #5c0c97);
 }
 
 .watch-plyr .watch-plyr-volume-setting input[type="range"]::-moz-range-thumb {
@@ -332,19 +370,25 @@
 }
 
 .watch-plyr--native .plyr--video .watch-plyr-volume-setting input[type="range"]::-webkit-slider-runnable-track {
-  height: 6px;
-  background-color: #c5c8ce;
+  height: 8px;
+  background: linear-gradient(
+    to right,
+    var(--plyr-color-main, #5c0c97) 0%,
+    var(--plyr-color-main, #5c0c97) var(--volume-pct, 0%),
+    #c5c8ce var(--volume-pct, 0%),
+    #c5c8ce 100%
+  );
 }
 
 .watch-plyr--native .watch-plyr-volume-setting input[type="range"]::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
-  margin-top: -6px;
+  margin-top: -5px;
 }
 
 .watch-plyr--native .watch-plyr-volume-setting input[type="range"]::-moz-range-track,
 .watch-plyr--native .watch-plyr-volume-setting input[type="range"]::-moz-range-progress {
-  height: 6px;
+  height: 8px;
 }
 
 .watch-plyr--native .watch-plyr-volume-setting input[type="range"]::-moz-range-thumb {
