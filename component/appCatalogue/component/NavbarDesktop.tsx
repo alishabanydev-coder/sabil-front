@@ -22,6 +22,9 @@ import type { NavbarProps } from "./navbarTypes";
 import "swiper/css";
 import "swiper/css/effect-coverflow";
 import "swiper/css/pagination";
+import WatchPlayerPlayIcon, {
+  watchPlayerPlayIconHostClass,
+} from "../watch/WatchPlayerPlayIcon";
 
 const relayoutFeaturedSwiper = (swiper: SwiperType) => {
   if (swiper.destroyed) return;
@@ -381,19 +384,14 @@ const NavbarDesktop = ({
                 cursor: "pointer",
                 boxShadow: 3,
                 "& .play-button": {
+                  position: "relative",
                   opacity: 0,
-                  visibility: "hidden",
                   overflow: "hidden",
-                  borderRadius: "50%",
-                  bgcolor: "#fff",
-                  p: { sm: 0.8, md: 0.6, lg: 0.4 },
-                  aspectRatio: "1 / 1",
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  border: (theme) => `5px solid ${theme.palette.primary.main}`,
-                  transition: "all 0.25s ease",
-                  boxShadow: (theme) => theme.shadows[10],
+                  visibility: "hidden",
+                  width: "100%",
+                  height: "100%",
+                  inset: 0,
+                  zIndex: 4,
                 },
                 "&.swiper-slide-active": { boxShadow: 10 },
                 "&.swiper-slide-active .play-button": {
@@ -401,7 +399,6 @@ const NavbarDesktop = ({
                   visibility: "visible",
                 },
                 "&:hover .play-button": {
-                  transform: "scale(1.05)",
                   overflow: "hidden",
                   boxShadow: (theme) => theme.shadows[20],
                 },
@@ -610,23 +607,12 @@ const NavbarDesktop = ({
                           sizes="(max-width: 1200px) 40vw, 28vw"
                           style={{ objectFit: "contain" }}
                         />
-                        <Stack
-                          sx={{
-                            position: "absolute",
-                            inset: 0,
-                            justifyContent: "center",
-                            alignItems: "center",
-                          }}
-                        >
-                          <Box className="play-button">
-                            <PlayArrowRoundedIcon
-                              color="secondary"
-                              sx={{
-                                fontSize: { sm: 48, md: 64, lg: 70, xl: 86 },
-                              }}
-                            />
-                          </Box>
-                        </Stack>
+                        <Box className="play-button">
+                          <WatchPlayerPlayIcon
+                            width={{ sm: 56, md: 64, lg: 72, xl: 84 }}
+                            fontSize={{ sm: 54, md: 64, lg: 72, xl: 84 }}
+                          />
+                        </Box>
                       </SwiperSlide>
                     ))}
                   </Swiper>

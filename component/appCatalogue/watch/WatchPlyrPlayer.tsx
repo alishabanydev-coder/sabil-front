@@ -277,7 +277,6 @@ const WatchPlyrPlayer = ({
 
       {!started && !isUnavailable ? (
         <Stack
-          className="watch-player-preview"
           aria-hidden
           sx={{
             position: "absolute",
@@ -305,7 +304,6 @@ const WatchPlyrPlayer = ({
               centerButtonSize={isNative ? NATIVE_PLAY_BUTTON_SIZE : 72}
               centerIconSize={isNative ? NATIVE_PLAY_ICON_SIZE : 56}
               visible={hudVisible}
-              // Shell owns the back button so it stays above poster/loader.
               exitVisible={false}
               isPlaying={isPlaying}
               onSurfaceTap={handleTogglePlayback}

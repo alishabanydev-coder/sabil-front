@@ -3,7 +3,6 @@
 import {
   alpha,
   Box,
-  Divider,
   keyframes,
   Skeleton,
   Stack,
@@ -16,12 +15,16 @@ import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import type { WatchCatalogueVideo } from "../utils/buildWatchRelatedVideos";
-import { useNativeApp } from "@/lib/capacitor/nativeApp";
 import BookmarkOutlinedIcon from "@mui/icons-material/BookmarkOutlined";
 import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
-import { ElementType } from "react";
+import { ElementType, useSyncExternalStore } from "react";
 import { compactStat } from "../component/appCatalogue/component/compactStat";
+import {
+  getPlaylistSnapshot,
+  getProgress,
+  subscribePlaylist,
+} from "@/lib/reactions/playlistStore";
 
 //FIXME: add switch button to toggle between Urdo and English in videoPage and SabeelToons.
 
@@ -90,6 +93,46 @@ const slideStyle = {
   width: "auto",
 };
 
+const FINISHED_RATIO = 0.9;
+
+function RelatedVideoProgress({ videoId }: { videoId: string }) {
+  useSyncExternalStore(subscribePlaylist, getPlaylistSnapshot, () => 0);
+
+  const progress = getProgress(videoId);
+  const length = progress?.duration || 0;
+  const position = progress?.position || 0;
+
+  if (length <= 0 || position <= 0) {
+    return null;
+  }
+
+  const percent = Math.min(100, (position / length) * 100);
+  const finished = position >= length * FINISHED_RATIO;
+
+  return (
+    <Box
+      aria-hidden
+      sx={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: 3,
+        zIndex: 4,
+        pointerEvents: "none",
+      }}
+    >
+      <Box
+        sx={{
+          height: "100%",
+          width: `${finished ? 100 : percent}%`,
+          bgcolor: "red",
+        }}
+      />
+    </Box>
+  );
+}
+
 const playButtonWave = keyframes`
   0% {
     transform: scale(1);
@@ -103,7 +146,6 @@ const playButtonWave = keyframes`
 
 function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
   const router = useRouter();
-  const isNative = useNativeApp();
 
   return (
     <Stack
@@ -192,8 +234,8 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
             sm: "calc(50% - 30px)",
             lg: "calc(50% - 35px)",
           },
-          width: { xs: 50, sm: 48, md: 64, lg: 66, xl: 70 },
-          height: { xs: 50, sm: 48, md: 64, lg: 66, xl: 70 },
+          width: { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
+          height: { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
           transform: "translateX(-50%)",
         }}
       >
@@ -237,7 +279,7 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
         >
           <PlayArrowRoundedIcon
             sx={{
-              fontSize: { xs: 45, sm: 42, md: 54, lg: 60, xl: 64 },
+              fontSize: { xs: 48, sm: 45, md: 54, lg: 60, xl: 64 },
               color: "primary.main",
             }}
           />
@@ -263,19 +305,19 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
         <Stack
           sx={{
             width: "100%",
-            bgcolor: "rgba(0, 0, 0, 0.8)",
+            bgcolor: "rgba(250, 250, 250, 0.75)",
             borderRadius: 0,
-            boxShadow: "0px 0px 10px 1px rgba(0, 0, 0, 0.5)",
+            boxShadow: "0px 0px 10px 10px rgba(0, 0, 0, 0.6)",
             px: 1,
             position: "relative",
-            pt: { xs: 0.3, md: 0.8 },
-            pb: { xs: 0.3, md: 0.7 },
+            pt: { xs: 0.7,sm: 0.6, md: 0.7 },
+            pb: { xs: 0.6,sm: 0.6,  md: 0.6 },
           }}
         >
           <Stack
             direction="row"
             sx={{
-              gap: { xs: 0.5, sm: 1, md: 2 },
+              gap: { xs: 1.5, sm: 1, md: 2 },
               alignItems: "center",
               width: "100%",
               justifyContent: "center",
@@ -287,7 +329,7 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
                   key={action.kind}
                   direction="row"
                   sx={{
-                    gap: { xs: 0, sm: 0.3, md: 0.5 },
+                    gap: { xs: .4, sm: 0.3, md: 0.5 },
                     alignItems: "center",
                   }}
                 >
@@ -299,7 +341,7 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
                     sx={{
                       color: action.color[0],
                       fontWeight: 600,
-                      fontSize: { xs: 12, sm: 13, md: 16, lg: 18, xl: 20 },
+                      fontSize: { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
                     }}
                   >
                     {compactStat(action.number ?? 0)}
@@ -310,6 +352,8 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
           </Stack>
         </Stack>
       </Stack>
+
+      <RelatedVideoProgress videoId={item._id} />
     </Stack>
   );
 }
