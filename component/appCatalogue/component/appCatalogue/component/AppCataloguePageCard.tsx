@@ -86,7 +86,7 @@ export default function AppCataloguePageCard({ video }: { video: VideoData }) {
           src={video.thumbnail}
           alt={video.title}
           fill
-          style={{ objectFit: "contain" }}
+          style={{ objectFit: "contain", scale: '1.03' }}
         />
       </Stack>
 

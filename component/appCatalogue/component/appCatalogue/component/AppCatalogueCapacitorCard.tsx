@@ -125,6 +125,7 @@ export default function AppCatalogueCapacitorCard({
           style={{
             objectFit: "contain",
             transition: "transform 0.3s ease",
+            scale: '1.03',
           }}
         />
         <VideoProgressBar

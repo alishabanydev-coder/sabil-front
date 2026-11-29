@@ -163,6 +163,11 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
                     duration={video?.duration}
                     thumbnail={videoThumbnail}
                     title={video?.title}
+                    likeCount={
+                      (Number(video?.localLikeCount) || 0) +
+                      (Number(video?.likeCount) || 0)
+                    }
+                    saveCount={Number(video?.saveCount) || 0}
                     isNative={isNative}
                     onNativeBelowShift={setNativeBelowShift}
                   />

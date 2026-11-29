@@ -277,7 +277,7 @@ export default function ChannelFeaturedRail({
                   alt={video.title}
                   fill
                   sizes="210px"
-                  style={{ objectFit: "cover" }}
+                  style={{ objectFit: "cover", scale: "1.03" }}
                 />
               </Box>
             </SwiperSlide>

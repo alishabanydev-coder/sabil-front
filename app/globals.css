@@ -289,6 +289,26 @@
   z-index: 50;
 }
 
+.watch-plyr--desktop .watch-plyr-reactions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.watch-plyr--desktop .watch-plyr-reaction-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.watch-plyr--desktop .watch-plyr-reaction-icon svg {
+  width: var(--plyr-control-icon-size, 18px);
+  height: var(--plyr-control-icon-size, 18px);
+  display: block;
+  fill: currentColor;
+}
+
 .watch-plyr .plyr__menu,
 .watch-plyr .plyr__menu__container {
   pointer-events: auto;

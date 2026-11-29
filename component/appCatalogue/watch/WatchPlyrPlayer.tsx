@@ -2,6 +2,7 @@
 
 import WatchPlayerPlayIcon from "./WatchPlayerPlayIcon";
 import WatchPlyrFullscreenHud from "./WatchPlyrFullscreenHud";
+import WatchPlyrReactionControls from "./WatchPlyrReactionControls";
 import { useWatchPlyrPlayer } from "@/component/appCatalogue/hooks/useWatchPlyrPlayer";
 import ArrowBack from "@mui/icons-material/ArrowBack";
 import VideocamOffOutlined from "@mui/icons-material/VideocamOffOutlined";
@@ -31,6 +32,8 @@ type WatchPlyrPlayerProps = {
   duration?: number;
   thumbnail?: string;
   title?: string;
+  likeCount?: number;
+  saveCount?: number;
   isNative: boolean;
   onStartedChange?: (started: boolean) => void;
   onNativeBelowShift?: (shiftY: number) => void;
@@ -42,6 +45,8 @@ const WatchPlyrPlayer = ({
   duration,
   thumbnail,
   title,
+  likeCount,
+  saveCount,
   isNative,
   onStartedChange,
   onNativeBelowShift,
@@ -291,6 +296,15 @@ const WatchPlyrPlayer = ({
         >
           <WatchPlayerPlayIcon />
         </Stack>
+      ) : null}
+
+      {!isNative && plyrRoot && videoId ? (
+        <WatchPlyrReactionControls
+          plyrRoot={plyrRoot}
+          videoId={videoId}
+          saveCount={saveCount}
+          likeCount={likeCount}
+        />
       ) : null}
 
       {cover && plyrRoot ? createPortal(cover, plyrRoot) : null}

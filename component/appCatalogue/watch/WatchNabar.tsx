@@ -5,11 +5,33 @@ import { ArrowBack } from "@mui/icons-material";
 import { IconButton, Stack } from "@mui/material";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { shouldIgnoreWatchNavbarBack } from "../utils/suppressWatchNavbarBack";
 
 const WatchNabar = () => {
   const router = useRouter();
   const isNative = useNativeApp();
+  const wasBackgroundedRef = useRef(false);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        wasBackgroundedRef.current = true;
+      }
+    };
+
+    const handlePageHide = () => {
+      wasBackgroundedRef.current = true;
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, []);
 
   return (
     <Stack
@@ -43,6 +65,11 @@ const WatchNabar = () => {
             }
 
             if (isNative) {
+              router.replace("/app");
+              return;
+            }
+
+            if (wasBackgroundedRef.current) {
               router.replace("/app");
               return;
             }

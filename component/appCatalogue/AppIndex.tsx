@@ -9,7 +9,10 @@ import ToolbarOverlay from "./component/ToolbarOverlay";
 import AppRouteLoader from "./component/AppRouteLoader";
 // import { useToolbar } from "./hooks/toolbarHook";
 import { useAppDisplayMode } from "@/lib/useAppDisplayMode";
-import { getStoredCatalogueNav, persistCatalogueNav } from "@/lib/catalogueNav";
+import {
+  getStoredCatalogueNav,
+  persistCatalogueNav,
+} from "../../lib/catalogueNav";
 import { APP_GRADIENT } from "./appGradient";
 
 type NavigationButtonData = {

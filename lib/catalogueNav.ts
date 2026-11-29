@@ -1,10 +1,32 @@
-import { getStorageItem, setStorageItem } from "@/lib/reactions/storage";
-
 const SELECTED_NAV_KEY = "sabeel.selectedNav";
 const HOME_NAV = "home";
 
+function getSessionNav() {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  try {
+    return window.sessionStorage.getItem(SELECTED_NAV_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setSessionNav(value: string) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.sessionStorage.setItem(SELECTED_NAV_KEY, value);
+  } catch {
+    // Ignore storage errors on restricted environments.
+  }
+}
+
 export function getStoredCatalogueNav(allowedIds: string[] = []) {
-  const stored = getStorageItem(SELECTED_NAV_KEY)?.trim() || HOME_NAV;
+  const stored = getSessionNav()?.trim() || HOME_NAV;
   if (stored === HOME_NAV) {
     return HOME_NAV;
   }
@@ -18,5 +40,5 @@ export function getStoredCatalogueNav(allowedIds: string[] = []) {
 
 export function persistCatalogueNav(nav: string) {
   const next = nav.trim() || HOME_NAV;
-  setStorageItem(SELECTED_NAV_KEY, next);
+  setSessionNav(next);
 }

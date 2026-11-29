@@ -26,8 +26,6 @@ import {
   subscribePlaylist,
 } from "@/lib/reactions/playlistStore";
 
-//FIXME: add switch button to toggle between Urdo and English in videoPage and SabeelToons.
-
 const SKELETON_COUNT = 6;
 const MOBILE_SKELETON_COUNT = 4;
 
@@ -144,7 +142,13 @@ const playButtonWave = keyframes`
   }
 `;
 
-function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
+function RelatedVideoCard({
+  item,
+  isNative,
+}: {
+  item: WatchCatalogueVideo;
+  isNative: boolean;
+}) {
   const router = useRouter();
 
   return (
@@ -220,6 +224,7 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
             style={{
               objectFit: "contain",
               transition: "all 0.3s ease",
+              scale: '1.03',
             }}
           />
         ) : null}
@@ -229,13 +234,15 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
         sx={{
           position: "absolute",
           left: "50%",
-          top: {
-            xs: "calc(50% - 25px)",
-            sm: "calc(50% - 30px)",
-            lg: "calc(50% - 35px)",
-          },
-          width: { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
-          height: { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
+          top: isNative
+            ? "calc(50% - 24px)"
+            : {
+                xs: "calc(50% - 25px)",
+                sm: "calc(50% - 30px)",
+                lg: "calc(50% - 35px)",
+              },
+          width: isNative ? 42 : { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
+          height: isNative ? 42 : { xs: 60, sm: 54, md: 58, lg: 60, xl: 64 },
           transform: "translateX(-50%)",
         }}
       >
@@ -279,7 +286,9 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
         >
           <PlayArrowRoundedIcon
             sx={{
-              fontSize: { xs: 48, sm: 45, md: 54, lg: 60, xl: 64 },
+              fontSize: isNative
+                ? 35
+                : { xs: 48, sm: 45, md: 54, lg: 60, xl: 64 },
               color: "primary.main",
             }}
           />
@@ -310,8 +319,8 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
             boxShadow: "0px 0px 10px 10px rgba(0, 0, 0, 0.6)",
             px: 1,
             position: "relative",
-            pt: { xs: 0.7,sm: 0.6, md: 0.7 },
-            pb: { xs: 0.6,sm: 0.6,  md: 0.6 },
+            pt: { xs: 0.7, sm: 0.6, md: 0.7 },
+            pb: { xs: 0.6, sm: 0.7, md: 0.6 },
           }}
         >
           <Stack
@@ -329,7 +338,7 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
                   key={action.kind}
                   direction="row"
                   sx={{
-                    gap: { xs: .4, sm: 0.3, md: 0.5 },
+                    gap: { xs: 0.4, sm: 0.3, md: 0.5 },
                     alignItems: "center",
                   }}
                 >
@@ -341,7 +350,9 @@ function RelatedVideoCard({ item }: { item: WatchCatalogueVideo }) {
                     sx={{
                       color: action.color[0],
                       fontWeight: 600,
-                      fontSize: { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
+                      fontSize: isNative
+                        ? 12
+                        : { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
                     }}
                   >
                     {compactStat(action.number ?? 0)}
@@ -474,7 +485,7 @@ const WatchRelatedRail = ({
                   flexShrink: 0,
                 }}
               >
-                <RelatedVideoCard item={item} />
+                <RelatedVideoCard item={item} isNative={isNative} />
               </Stack>
             ))}
       </Stack>
@@ -496,7 +507,7 @@ const WatchRelatedRail = ({
               ))
             : videos.map((item) => (
                 <SwiperSlide key={item._id} style={slideStyle}>
-                  <RelatedVideoCard item={item} />
+                  <RelatedVideoCard item={item} isNative={isNative} />
                 </SwiperSlide>
               ))}
         </Swiper>
