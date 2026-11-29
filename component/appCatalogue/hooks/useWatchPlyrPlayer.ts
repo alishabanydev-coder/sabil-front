@@ -52,7 +52,6 @@ export const PLYR_NATIVE_CONTROLS = [
   "play",
   "progress",
   "current-time",
-  "mute",
   "captions",
   "settings",
 ] as const;
@@ -509,19 +508,10 @@ export function useWatchPlyrPlayer({
     }
   }, []);
 
-  const isExpandedPlayer = useCallback(() => {
-    return (
-      isFullscreenRef.current ||
-      fsPhaseRef.current === "fullscreen" ||
-      fsPhaseRef.current === "entering" ||
-      Boolean(playerRef.current?.fullscreen.active)
-    );
-  }, []);
-
-  /** Minimal + not playing: controls stay up (no auto-hide). */
+  /** Paused / ended: keep controls up so it doesn't look like a still image. */
   const shouldPinControls = useCallback(() => {
-    return !isExpandedPlayer() && !isPlayingRef.current;
-  }, [isExpandedPlayer]);
+    return !isPlayingRef.current;
+  }, []);
 
   const scheduleHudHide = useCallback(
     (delayMs?: number) => {
@@ -1172,15 +1162,8 @@ export function useWatchPlyrPlayer({
         if (hasPlayedRef.current && !unavailableRef.current) {
           setShowSpinner(false);
         }
-        if (shouldPinControls()) {
-          // Minimal + paused (escape / finished shrink): controls stay.
-          pinHudRef.current();
-        } else {
-          // Expanded pause: keep controls up briefly to cover YT overlays.
-          revealHudRef.current(
-            isNative ? HUD_HIDE_MS : DESKTOP_PLAY_PAUSE_HUD_HIDE_MS
-          );
-        }
+        // Paused (fullscreen or minimal): keep controls pinned.
+        pinHudRef.current();
         if (player) {
           flushProgress(player);
         }
@@ -1225,7 +1208,7 @@ export function useWatchPlyrPlayer({
 
       playerRef.current = player;
 
-      // Cursor move: 2s on desktop while expanded/playing; pinned when minimal+paused.
+      // Cursor move: 2s while playing; stay pinned while paused.
       const host = player.elements.container;
       const onControlsPointerMove = () => {
         if (!startedRef.current || isNative) {

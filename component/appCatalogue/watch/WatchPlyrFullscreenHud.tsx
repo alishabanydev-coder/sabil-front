@@ -17,6 +17,7 @@ type WatchPlyrFullscreenHudProps = {
   onSurfaceTap: () => void;
   onTogglePlayback: () => void;
   onExitFullscreen?: () => void;
+  isNative?: boolean;
 };
 
 /** Plyr's default center button is ~50px. +5px on both axes. */
@@ -28,6 +29,7 @@ const WatchPlyrFullscreenHud = ({
   exitVisible,
   isPlaying,
   variant = "fullscreen",
+  isNative,
   centerButtonSize = CENTER_BUTTON_SIZE,
   centerIconSize = CENTER_ICON_SIZE,
   onSurfaceTap,
@@ -128,12 +130,12 @@ const WatchPlyrFullscreenHud = ({
           top: "50%",
           left: "50%",
           zIndex: 3,
-          width: "9vh",
-          height: "9vh",
-          minWidth: "9vh",
-          minHeight: "9vh",
-          maxWidth: "9vh",
-          maxHeight: "9vh",
+          width: isNative ? 64 : "9vh",
+          height: isNative ? 64 : "9vh",
+          minWidth: isNative ? 64 : "9vh",
+          minHeight: isNative ? 64 : "9vh",
+          maxWidth: isNative ? 64 : "9vh",
+          maxHeight: isNative ? 64 : "9vh",
           // width: centerButtonSize,
           // height: centerButtonSize,
           // minWidth: centerButtonSize,
@@ -167,10 +169,12 @@ const WatchPlyrFullscreenHud = ({
         {isPlaying ? (
           <PauseRounded
             // sx={{ fontSize: centerIconSize, color: "common.white" }}
-            sx={{ fontSize: "9vh", color: "common.white" }}
+            sx={{ fontSize: isNative ? 56 : "9vh", color: "common.white" }}
           />
         ) : (
-          <PlayArrowRounded sx={{ fontSize: "9vh", color: "common.white" }} />
+          <PlayArrowRounded
+            sx={{ fontSize: isNative ? 56 : "9vh", color: "common.white" }}
+          />
         )}
       </Stack>
     </Stack>

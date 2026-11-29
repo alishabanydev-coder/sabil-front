@@ -205,7 +205,7 @@ export default function AppCatalogueCapacitor({
         slidesPerView="auto"
         spaceBetween={16}
         slidesOffsetBefore={SIDE_INSET}
-        slidesOffsetAfter={SIDE_INSET}
+        slidesOffsetAfter={20}
         freeMode={{
           enabled: true,
           sticky: false,

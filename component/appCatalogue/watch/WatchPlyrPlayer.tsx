@@ -298,7 +298,7 @@ const WatchPlyrPlayer = ({
         </Stack>
       ) : null}
 
-      {!isNative && plyrRoot && videoId ? (
+      {plyrRoot && videoId ? (
         <WatchPlyrReactionControls
           plyrRoot={plyrRoot}
           videoId={videoId}
@@ -315,6 +315,7 @@ const WatchPlyrPlayer = ({
       {isFullscreen && plyrRoot
         ? createPortal(
             <WatchPlyrFullscreenHud
+              isNative={isNative}
               centerButtonSize={isNative ? NATIVE_PLAY_BUTTON_SIZE : 72}
               centerIconSize={isNative ? NATIVE_PLAY_ICON_SIZE : 56}
               visible={hudVisible}
@@ -331,6 +332,7 @@ const WatchPlyrPlayer = ({
       {started && !isFullscreen && plyrRoot
         ? createPortal(
             <WatchPlyrFullscreenHud
+              isNative={isNative}
               variant="inline"
               centerButtonSize={isNative ? NATIVE_PLAY_BUTTON_SIZE : 72}
               centerIconSize={isNative ? NATIVE_PLAY_ICON_SIZE : 56}

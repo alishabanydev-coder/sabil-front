@@ -15,16 +15,24 @@ import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import type { WatchCatalogueVideo } from "../utils/buildWatchRelatedVideos";
-import BookmarkOutlinedIcon from "@mui/icons-material/BookmarkOutlined";
-import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
+import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlined";
+import BookmarkOutlinedIcon from "@mui/icons-material/BookmarkOutlined";
+import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded";
+import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import { ElementType, useSyncExternalStore } from "react";
 import { compactStat } from "../component/appCatalogue/component/compactStat";
+import { useVideoReaction } from "@/component/appCatalogue/hooks/useVideoReaction";
 import {
   getPlaylistSnapshot,
   getProgress,
   subscribePlaylist,
 } from "@/lib/reactions/playlistStore";
+import {
+  getReactionsSnapshot,
+  getViewTotal,
+  subscribeReactions,
+} from "@/lib/reactions/reactionStore";
 
 const SKELETON_COUNT = 6;
 const MOBILE_SKELETON_COUNT = 4;
@@ -41,6 +49,7 @@ type StatConfig = {
   kind: ReactionKind;
   color: [string, string];
   label: string;
+  idleIcon: ElementType<SvgIconProps>;
   activeIcon: ElementType<SvgIconProps>;
   number: number;
 };
@@ -67,6 +76,7 @@ const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
     kind: "save",
     color: ["#0F70E3", "#044CD4"],
     label: "save",
+    idleIcon: BookmarkBorderOutlinedIcon,
     activeIcon: BookmarkOutlinedIcon,
     number: value.saveCount ?? 0,
   },
@@ -74,6 +84,7 @@ const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
     kind: "like",
     color: ["#FB5C73", "#FB2C5C"],
     label: "likes",
+    idleIcon: FavoriteBorderRoundedIcon,
     activeIcon: FavoriteRoundedIcon,
     number: value.likeCount ?? 0,
   },
@@ -81,10 +92,121 @@ const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
     kind: "view",
     color: ["#7E4DDE", "#6C32C9"],
     label: "views",
+    idleIcon: VisibilityRoundedIcon,
     activeIcon: VisibilityRoundedIcon,
     number: value.viewCount ?? 0,
   },
 ];
+
+function RelatedStatRow({
+  icon,
+  colors,
+  number,
+  isNative,
+}: {
+  icon: ElementType<SvgIconProps>;
+  colors: [string, string];
+  number: number;
+  isNative: boolean;
+}) {
+  return (
+    <Stack
+      direction="row"
+      sx={{
+        gap: { xs: 0.4, sm: 0.3, md: 0.5 },
+        alignItems: "center",
+      }}
+    >
+      <GradientIcon icon={icon} colors={colors} />
+      <Typography
+        sx={{
+          color: colors[0],
+          fontWeight: 600,
+          fontSize: isNative
+            ? 12
+            : { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
+        }}
+      >
+        {compactStat(number ?? 0)}
+      </Typography>
+    </Stack>
+  );
+}
+
+function RelatedViewStat({
+  videoId,
+  action,
+  isNative,
+}: {
+  videoId: string;
+  action: StatConfig;
+  isNative: boolean;
+}) {
+  useSyncExternalStore(subscribeReactions, getReactionsSnapshot, () => 0);
+
+  return (
+    <RelatedStatRow
+      icon={action.idleIcon}
+      colors={action.color}
+      number={getViewTotal(videoId, action.number)}
+      isNative={isNative}
+    />
+  );
+}
+
+function RelatedReactionStat({
+  videoId,
+  action,
+  isNative,
+}: {
+  videoId: string;
+  action: StatConfig;
+  isNative: boolean;
+}) {
+  const reaction = useVideoReaction(
+    videoId,
+    action.kind === "save" ? "save" : "like",
+    action.number
+  );
+  const Icon = reaction.active ? action.activeIcon : action.idleIcon;
+
+  return (
+    <RelatedStatRow
+      icon={Icon}
+      colors={action.color}
+      number={reaction.count}
+      isNative={isNative}
+    />
+  );
+}
+
+function RelatedStatItem({
+  videoId,
+  action,
+  isNative,
+}: {
+  videoId: string;
+  action: StatConfig;
+  isNative: boolean;
+}) {
+  if (action.kind === "view") {
+    return (
+      <RelatedViewStat
+        videoId={videoId}
+        action={action}
+        isNative={isNative}
+      />
+    );
+  }
+
+  return (
+    <RelatedReactionStat
+      videoId={videoId}
+      action={action}
+      isNative={isNative}
+    />
+  );
+}
 
 const slideStyle = {
   height: "100%",
@@ -332,33 +454,13 @@ function RelatedVideoCard({
               justifyContent: "center",
             }}
           >
-            {STATS(item).map((action, index) => (
-              <Stack key={`${index}-${action.label}`}>
-                <Stack
-                  key={action.kind}
-                  direction="row"
-                  sx={{
-                    gap: { xs: 0.4, sm: 0.3, md: 0.5 },
-                    alignItems: "center",
-                  }}
-                >
-                  <GradientIcon
-                    icon={action.activeIcon}
-                    colors={action.color}
-                  />
-                  <Typography
-                    sx={{
-                      color: action.color[0],
-                      fontWeight: 600,
-                      fontSize: isNative
-                        ? 12
-                        : { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
-                    }}
-                  >
-                    {compactStat(action.number ?? 0)}
-                  </Typography>
-                </Stack>
-              </Stack>
+            {STATS(item).map((action) => (
+              <RelatedStatItem
+                key={action.kind}
+                videoId={item._id}
+                action={action}
+                isNative={isNative}
+              />
             ))}
           </Stack>
         </Stack>
