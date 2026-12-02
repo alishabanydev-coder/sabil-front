@@ -37,6 +37,7 @@ const relayoutFeaturedSwiper = (swiper: SwiperType) => {
 const NAV_SKELETON_COUNT = 4;
 
 const NavbarDesktop = ({
+  openSearch,
   suggestedVideos,
   navigationButtons,
   selectedNav,
@@ -156,7 +157,7 @@ const NavbarDesktop = ({
           </Button>
 
           <IconButton
-            // onClick={handleLogout}
+            onClick={openSearch}
             aria-label="search"
             sx={{
               width: { sm: 36, md: 38, lg: 44 },

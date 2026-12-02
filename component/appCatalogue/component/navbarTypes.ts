@@ -28,6 +28,7 @@ export type NavbarProps = {
   navigationButtons: NavigationButtonData[];
   selectedNav: string;
   setSelectedNav: (nav: string) => void;
+  openSearch: () => void;
 };
 
 export type AppCatalogueProps = {

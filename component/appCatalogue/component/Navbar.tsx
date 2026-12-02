@@ -8,17 +8,21 @@ import type { AppDisplayMode } from "@/lib/useAppDisplayMode";
 
 const Navbar = ({
   displayMode,
+  openSearch,
   ...props
-}: NavbarProps & { displayMode: Exclude<AppDisplayMode, "pending"> }) => {
+}: NavbarProps & {
+  displayMode: Exclude<AppDisplayMode, "pending">;
+  openSearch: () => void;
+}) => {
   if (displayMode === "native") {
-    return <NavbarCapacitor {...props} />;
+    return <NavbarCapacitor {...props} openSearch={openSearch} />;
   }
 
   if (displayMode === "mobile") {
-    return <NavbarMobile {...props} />;
+    return <NavbarMobile {...props} openSearch={openSearch} />;
   }
 
-  return <NavbarDesktop {...props} />;
+  return <NavbarDesktop {...props} openSearch={openSearch} />;
 };
 
 export default Navbar;

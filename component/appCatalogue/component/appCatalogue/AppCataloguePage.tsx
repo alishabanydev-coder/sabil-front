@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { alpha, Skeleton, Stack, Typography } from "@mui/material";
+import { Skeleton, Stack, Typography } from "@mui/material";
 import ChannelFeaturedRail from "../ChannelFeaturedRail";
 import type { AppCatalogueProps } from "../navbarTypes";
 import AppCataloguePageCard from "./component/AppCataloguePageCard";
@@ -37,29 +37,6 @@ export default function AppCataloguePage({
         minHeight: { xs: 0, sm: "auto" },
         overflow: { xs: "auto", sm: "visible" },
         WebkitOverflowScrolling: { xs: "touch", sm: "auto" },
-        scrollbarWidth: "thin",
-        scrollbarColor: `#5c0c97 ${alpha("#ddd", 0.5)}`,
-
-        "&::-webkit-scrollbar": {
-          width: 8,
-          height: 6,
-        },
-        "&::-webkit-scrollbar-button": {
-          display: "none !important",
-          width: "0 !important",
-          height: "0 !important",
-          background: "transparent !important",
-        },
-        "&::-webkit-scrollbar-track": {
-          backgroundColor: "#5c0c97",
-        },
-        "&::-webkit-scrollbar-thumb": {
-          backgroundColor: "primary.main",
-          borderRadius: 3,
-        },
-        "&::-webkit-scrollbar-corner": {
-          backgroundColor: "transparent",
-        },
       }}
     >
       {isHome ? (

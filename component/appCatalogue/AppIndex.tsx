@@ -14,6 +14,7 @@ import {
   persistCatalogueNav,
 } from "../../lib/catalogueNav";
 import { APP_GRADIENT } from "./appGradient";
+import SearchLayout from "./component/SearchOverlay";
 
 type NavigationButtonData = {
   id: string;
@@ -78,6 +79,15 @@ const AppIndex = ({
   );
   // const toolbar = useToolbar(allVideos, selectedNav);
 
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+
+  const closeSearch = () => {
+    setIsSearchOpen(false);
+  };
+  const openSearch = () => {
+    setIsSearchOpen(true);
+  };
+
   const catalogueProps = {
     navigationButtons,
     selectedVideos,
@@ -104,7 +114,13 @@ const AppIndex = ({
         backgroundImage: isNative || isMobile ? APP_GRADIENT : "none",
       }}
     >
+      <SearchLayout
+        isOpen={isSearchOpen}
+        closeFn={closeSearch}
+        allVideos={allVideos}
+      />
       <Navbar
+        openSearch={openSearch}
         displayMode={displayMode}
         navigationButtons={navigationButtons}
         selectedNav={selectedNav}
@@ -127,6 +143,7 @@ const AppIndex = ({
         ) : (
           <AppCataloguePage {...catalogueProps} />
         )}
+
         {/* <ToolbarOverlay open={toolbar.open} onClose={toolbar.close} /> */}
       </Box>
     </Stack>

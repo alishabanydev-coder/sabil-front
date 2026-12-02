@@ -41,7 +41,7 @@ const palette: PaletteOptions = {
   },
   text: {
     primary: "#121212",
-    secondary: "rgba(18, 18, 18, 0.72)",
+    secondary: "rgba(37, 5, 5, 0.72)",
   },
   divider: "rgba(18, 18, 18, 0.12)",
 };
@@ -54,9 +54,33 @@ const appTheme = createTheme(
     },
     components: {
       MuiCssBaseline: {
-        styleOverrides: {
+        styleOverrides: (theme) => ({
           body: {
             fontFamily: fontStack,
+          },
+          "*": {
+            scrollbarWidth: "thin",
+            scrollbarColor: `${theme.palette.primary.main} rgba(221, 221, 221, 0.5)`,
+            "&::-webkit-scrollbar": {
+              width: 8,
+              height: 6,
+            },
+            "&::-webkit-scrollbar-button": {
+              display: "none !important",
+              width: "0 !important",
+              height: "0 !important",
+              background: "transparent !important",
+            },
+            "&::-webkit-scrollbar-track": {
+              backgroundColor: theme.palette.primary.main,
+            },
+            "&::-webkit-scrollbar-thumb": {
+              backgroundColor: theme.palette.primary.main,
+              borderRadius: Number(theme.shape.borderRadius) * 3,
+            },
+            "&::-webkit-scrollbar-corner": {
+              backgroundColor: "transparent",
+            },
           },
           "@keyframes modalParticleDrift": {
             "0%": {
@@ -76,7 +100,7 @@ const appTheme = createTheme(
               backgroundPosition: "-97px 62px, 83px -71px, -54px -88px, 71px 49px",
             },
           },
-        },
+        }),
       },
       MuiModal: {
         styleOverrides: {
