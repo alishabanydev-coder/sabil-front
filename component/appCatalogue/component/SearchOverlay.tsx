@@ -341,8 +341,11 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
             placeholder="Search..."
             sx={{
               position: "sticky",
-              top: filteredVideos.length === 0 ? "calc(50% - 72wpx)" : 10,
-              transition: "top 1s ease",
+              top:
+                filteredVideos.length === 0
+                  ? { md: "calc(50% - 84px)", lg: "calc(50% - 72px)" }
+                  : 10,
+              transition: "top .3s ease",
               zIndex: 1,
               width: "100%",
               flexShrink: 0,
@@ -452,7 +455,7 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
             {filteredVideos.map((video, index) => (
               <Stack
                 key={video._id}
-                onClick={() => router.push(`/video/${video._id}`)}
+                onClick={() => router.push(`app/watch/${video._id}`)}
                 sx={{
                   width: { xs: "98%", md: "96%" },
                   bgcolor: "#FDFDFD",
