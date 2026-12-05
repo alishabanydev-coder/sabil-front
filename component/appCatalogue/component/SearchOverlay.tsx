@@ -6,12 +6,14 @@ import {
   Typography,
   IconButton,
   Dialog,
+  Fade,
   InputAdornment,
   OutlinedInput,
+  SvgIcon,
   SvgIconProps,
-  Chip,
   Button,
 } from "@mui/material";
+import { keyframes } from "@emotion/react";
 import Image from "next/image";
 import { VideoData } from "./navbarTypes";
 import CloseIcon from "@mui/icons-material/Close";
@@ -31,6 +33,58 @@ import {
   subscribeReactions,
 } from "@/lib/reactions/reactionStore";
 import { useRouter } from "next/navigation";
+
+const searchResultIn = keyframes({
+  from: { opacity: 0, transform: "translateY(12px)" },
+  to: { opacity: 1, transform: "none" },
+});
+
+const micWave = keyframes({
+  "0%, 100%": { transform: "scaleY(0.35)" },
+  "50%": { transform: "scaleY(1)" },
+});
+
+const waveBars = [
+  { x: 2, h: 12 },
+  { x: 8.2, h: 6 },
+  { x: 14.4, h: 24 },
+  { x: 20.6, h: 6 },
+  { x: 26.8, h: 16 },
+];
+
+function MicWaveIcon({ sx, ...props }: SvgIconProps) {
+  return (
+    <SvgIcon
+      viewBox="0 0 32 32"
+      {...props}
+      sx={[
+        {
+          "& rect": {
+            transformBox: "fill-box",
+            transformOrigin: "center",
+            animation: `${micWave} 0.9s ease-in-out infinite`,
+          },
+          "& rect:nth-of-type(2)": { animationDelay: "0.12s" },
+          "& rect:nth-of-type(3)": { animationDelay: "0.24s" },
+          "& rect:nth-of-type(4)": { animationDelay: "0.36s" },
+          "& rect:nth-of-type(5)": { animationDelay: "0.48s" },
+        },
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
+    >
+      {waveBars.map((bar) => (
+        <rect
+          key={bar.x}
+          x={bar.x}
+          y={(32 - bar.h) / 2}
+          width={3.2}
+          height={bar.h}
+          rx={1.6}
+        />
+      ))}
+    </SvgIcon>
+  );
+}
 
 type SearchLayoutProps = {
   isOpen: boolean;
@@ -80,7 +134,7 @@ const costumeList = [
   "Song",
   "Panjtan",
   "Mother",
-  "Eid"
+  "Eid",
 ];
 
 function videoStatCount(video: VideoData, kind: ReactionKind) {
@@ -172,11 +226,33 @@ function SearchViewStat({
   );
 }
 
-// FIXME: sort Query needs to be fixed and Refactor 
+function searchRank(title: string, queryWords: string[]) {
+  const parts = title.split(/\|+/).map((part) => part.trim().toLowerCase());
+  const name = parts[0] ?? "";
+  const detail = parts[1] ?? "";
+  const nameHits = queryWords.filter((part) => name.includes(part)).length;
+  const detailHits = queryWords.filter((part) => detail.includes(part)).length;
+  const tier = nameHits > 0 ? 0 : detailHits > 0 ? 1 : 2;
+  const hits =
+    tier === 0
+      ? nameHits
+      : tier === 1
+      ? detailHits
+      : queryWords.filter((part) => title.toLowerCase().includes(part)).length;
+
+  return { tier, hits };
+}
 
 const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
   const router = useRouter();
   const [word, setWord] = useState<string>("");
+  const [listening, setListening] = useState(false);
+
+  const closeSearchModal = () => {
+    setWord("");
+    setListening(false);
+    closeFn();
+  };
 
   const handleWordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setWord(event.target.value);
@@ -189,17 +265,27 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
       return [];
     }
 
-    return allVideos.filter((video) => {
-      const title = video.title.toLowerCase();
-      return queryWords.every((part) => title.includes(part));
-    });
+    return allVideos
+      .filter((video) => {
+        const title = video.title.toLowerCase();
+        return queryWords.some((part) => title.includes(part));
+      })
+      .sort((left, right) => {
+        const leftRank = searchRank(left.title, queryWords);
+        const rightRank = searchRank(right.title, queryWords);
+        return leftRank.tier - rightRank.tier || rightRank.hits - leftRank.hits;
+      });
   }, [allVideos, query]);
 
   return (
     <Dialog
       open={isOpen}
       fullScreen
-      onClose={closeFn}
+      onClose={closeSearchModal}
+      slots={{ transition: Fade }}
+      slotProps={{
+        transition: { timeout: 450 },
+      }}
       sx={{
         "& .MuiDialog-paper": {
           direction: "ltr",
@@ -214,7 +300,7 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
           right: { xs: 15, sm: 20, md: 25, lg: 30, xl: 36 },
         }}
       >
-        <IconButton onClick={closeFn}>
+        <IconButton onClick={closeSearchModal}>
           <CloseIcon
             sx={{
               fontSize: { xs: 24, sm: 28, md: 32, xl: 36 },
@@ -255,7 +341,8 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
             placeholder="Search..."
             sx={{
               position: "sticky",
-              top: 10,
+              top: filteredVideos.length === 0 ? "calc(50% - 72wpx)" : 10,
+              transition: "top 1s ease",
               zIndex: 1,
               width: "100%",
               flexShrink: 0,
@@ -306,17 +393,28 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
             endAdornment={
               <InputAdornment position="end">
                 <IconButton
+                  aria-label={listening ? "stop listening" : "search by voice"}
+                  onClick={() => setListening((on) => !on)}
                   sx={{
                     p: 0.5,
                     maxHeight: "none",
                   }}
                 >
-                  <MicRoundedIcon
-                    sx={{
-                      color: "primary.main",
-                      fontSize: { xs: 24, sm: 30, md: 32, lg: 36, xl: 40 },
-                    }}
-                  />
+                  {listening ? (
+                    <MicWaveIcon
+                      sx={{
+                        color: "primary.main",
+                        fontSize: { xs: 24, sm: 30, md: 32, lg: 36, xl: 40 },
+                      }}
+                    />
+                  ) : (
+                    <MicRoundedIcon
+                      sx={{
+                        color: "primary.main",
+                        fontSize: { xs: 24, sm: 30, md: 32, lg: 36, xl: 40 },
+                      }}
+                    />
+                  )}
                 </IconButton>
               </InputAdornment>
             }
@@ -350,8 +448,8 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
               </Button>
             ))}
           </Stack>
-          <Stack sx={{ gap: 1 }}>
-            {filteredVideos.map((video) => (
+          <Stack key={query} sx={{ gap: 1 }}>
+            {filteredVideos.map((video, index) => (
               <Stack
                 key={video._id}
                 onClick={() => router.push(`/video/${video._id}`)}
@@ -370,7 +468,10 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
                   gap: 1.5,
                   overflow: "hidden",
                   cursor: "pointer",
-                  transition: "all 0.2s ease-in-out",
+                  animation: `${searchResultIn} 0.35s ease backwards`,
+                  animationDelay: `${Math.min(index, 10) * 0.1}s`,
+                  transition:
+                    "box-shadow 0.2s ease-in-out, transform 0.2s ease-in-out",
                   "&:hover": {
                     transform: "translateY(-3px)",
                     boxShadow: 5,
