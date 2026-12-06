@@ -18,8 +18,9 @@ const NavbarMobile = ({
   navigationButtons,
   selectedNav,
   setSelectedNav,
+  openSearch,
 }: NavbarProps) => {
-  const { router, isReady, handleLogout } = useNavbarController();
+  const { handleLogout } = useNavbarController();
 
   return (
     <Stack
@@ -59,7 +60,7 @@ const NavbarMobile = ({
         }}
       >
         <IconButton
-          // onClick={handleLogout}
+          onClick={openSearch}
           aria-label="search"
           sx={{
             width: 35,

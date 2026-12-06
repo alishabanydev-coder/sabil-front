@@ -32,6 +32,7 @@ const NavbarCapacitor = ({
   navigationButtons,
   selectedNav,
   setSelectedNav,
+  openSearch,
 }: NavbarProps) => {
   const { handleLogout } = useNavbarController();
 
@@ -173,7 +174,7 @@ const NavbarCapacitor = ({
           alignItems: "center",
         }}
       >
-        <IconButton aria-label="search" sx={IconButtonSx}>
+        <IconButton aria-label="search" sx={IconButtonSx} onClick={openSearch}>
           <SearchRoundedIcon />
         </IconButton>
 

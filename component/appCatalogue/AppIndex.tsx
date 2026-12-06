@@ -5,16 +5,15 @@ import { Box, Stack } from "@mui/material";
 import AppCataloguePage from "./component/appCatalogue/AppCataloguePage";
 import AppCatalogueCapacitor from "./component/appCatalogue/AppCatalogueCapacitor";
 import Navbar from "./component/Navbar";
-import ToolbarOverlay from "./component/ToolbarOverlay";
 import AppRouteLoader from "./component/AppRouteLoader";
-// import { useToolbar } from "./hooks/toolbarHook";
 import { useAppDisplayMode } from "@/lib/useAppDisplayMode";
 import {
   getStoredCatalogueNav,
   persistCatalogueNav,
 } from "../../lib/catalogueNav";
 import { APP_GRADIENT } from "./appGradient";
-import SearchLayout from "./component/SearchOverlay";
+import SearchLayout from "./component/searchLayout/SearchOverlay";
+import ToolbarOverlay from "./component/toolbar/ToolbarOverlay";
 
 type NavigationButtonData = {
   id: string;
@@ -77,15 +76,22 @@ const AppIndex = ({
       selectedNav === "home" ? [] : featuredByProjectId[selectedNav] || [],
     [featuredByProjectId, selectedNav]
   );
-  // const toolbar = useToolbar(allVideos, selectedNav);
 
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const [isToolbarOpen, setIsToolbarOpen] = useState<boolean>(false);
 
   const closeSearch = () => {
     setIsSearchOpen(false);
   };
   const openSearch = () => {
     setIsSearchOpen(true);
+  };
+
+  const closeToolbar = () => {
+    setIsToolbarOpen(false);
+  };
+  const openToolbar = () => {
+    setIsToolbarOpen(true);
   };
 
   const catalogueProps = {
@@ -119,8 +125,17 @@ const AppIndex = ({
         closeFn={closeSearch}
         allVideos={allVideos}
       />
+
+      <ToolbarOverlay
+        open={isToolbarOpen}
+        onClose={closeToolbar}
+        videos={allVideos}
+        navigationButtons={navigationButtons}
+        isNative={isNative}
+      />
+      
       <Navbar
-        openSearch={openSearch}
+        openSearch={openToolbar}
         displayMode={displayMode}
         navigationButtons={navigationButtons}
         selectedNav={selectedNav}
@@ -139,12 +154,11 @@ const AppIndex = ({
         }}
       >
         {isNative ? (
-          <AppCatalogueCapacitor {...catalogueProps} isNative={isNative} />
+          <AppCatalogueCapacitor {...catalogueProps} isNative={isNative} openToolbar={openToolbar} />
         ) : (
           <AppCataloguePage {...catalogueProps} />
         )}
 
-        {/* <ToolbarOverlay open={toolbar.open} onClose={toolbar.close} /> */}
       </Box>
     </Stack>
   );

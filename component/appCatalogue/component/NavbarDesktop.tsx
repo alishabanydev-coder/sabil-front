@@ -13,7 +13,6 @@ import {
   Navigation,
   Pagination,
 } from "swiper/modules";
-import PlayArrowRoundedIcon from "@mui/icons-material/PlayArrowRounded";
 import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
 import NavigateBeforeRoundedIcon from "@mui/icons-material/NavigateBeforeRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
@@ -599,6 +598,7 @@ const NavbarDesktop = ({
                     {suggestedVideos.map((video) => (
                       <SwiperSlide
                         key={video._id}
+                        className={watchPlayerPlayIconHostClass}
                         onClick={() => router.push(`/app/watch/${video._id}`)}
                       >
                         <Image
@@ -608,7 +608,7 @@ const NavbarDesktop = ({
                           sizes="(max-width: 1200px) 40vw, 28vw"
                           style={{ objectFit: "contain" }}
                         />
-                        <Box className="play-button">
+                        <Box className="play-button" >
                           <WatchPlayerPlayIcon
                             width={{ sm: 56, md: 64, lg: 72, xl: 84 }}
                             fontSize={{ sm: 54, md: 64, lg: 72, xl: 84 }}

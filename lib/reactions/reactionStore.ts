@@ -62,6 +62,10 @@ function writeIds(type: ReactionType, ids: string[]) {
   emit();
 }
 
+export function listReactionIds(type: ReactionType): string[] {
+  return readIds(type);
+}
+
 export function hasReaction(type: ReactionType, videoId: string) {
   if (!videoId) {
     return false;

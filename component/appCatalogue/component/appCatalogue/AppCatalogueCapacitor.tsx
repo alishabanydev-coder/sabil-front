@@ -50,7 +50,8 @@ export default function AppCatalogueCapacitor({
   allVideos,
   selectedNav,
   isNative,
-}: AppCatalogueProps & { isNative?: boolean }) {
+  openToolbar,
+}: AppCatalogueProps & { isNative?: boolean; openToolbar: () => void }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const swiperRef = useRef<SwiperType | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
@@ -188,7 +189,7 @@ export default function AppCatalogueCapacitor({
           },
         }}
       >
-        <IconButton sx={IconBtnSX}>
+        <IconButton sx={IconBtnSX} onClick={openToolbar}>
           <FavoriteRoundedIcon />
         </IconButton>
         <IconButton sx={{ ...IconBtnSX, ...boldIcon }}>
