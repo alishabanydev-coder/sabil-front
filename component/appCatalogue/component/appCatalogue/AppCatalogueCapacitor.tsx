@@ -1,7 +1,7 @@
 "use client";
 
 import { IconButton, Skeleton, Stack } from "@mui/material";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
 import { FreeMode } from "swiper/modules";
@@ -55,6 +55,18 @@ export default function AppCatalogueCapacitor({
   const trackRef = useRef<HTMLDivElement>(null);
   const swiperRef = useRef<SwiperType | null>(null);
   const [cardHeight, setCardHeight] = useState(0);
+  const [sortNav, setSortNav] = useState(selectedNav);
+  const [reversed, setReversed] = useState(false);
+
+  if (sortNav !== selectedNav) {
+    setSortNav(selectedNav);
+    setReversed(false);
+  }
+
+  const orderedVideos = useMemo(
+    () => (reversed ? [...selectedVideos].reverse() : selectedVideos),
+    [reversed, selectedVideos]
+  );
 
   const isCatalogueLoading =
     navigationButtons.length === 0 &&
@@ -121,7 +133,13 @@ export default function AppCatalogueCapacitor({
     if (!swiper || swiper.destroyed) return;
     swiper.slideTo(0, 0);
     swiper.update();
-  }, [selectedNav, selectedVideos]);
+  }, [selectedNav, orderedVideos]);
+
+  const goToFirstCard = () => {
+    const swiper = swiperRef.current;
+    if (!swiper || swiper.destroyed) return;
+    swiper.slideTo(0, 450);
+  };
 
   return (
     <Stack
@@ -192,16 +210,33 @@ export default function AppCatalogueCapacitor({
         <IconButton sx={IconBtnSX} onClick={openToolbar}>
           <FavoriteRoundedIcon />
         </IconButton>
-        <IconButton sx={{ ...IconBtnSX, ...boldIcon }}>
+        <IconButton
+          aria-label="reverse sort order"
+          aria-pressed={reversed}
+          onClick={() => setReversed((current) => !current)}
+          sx={{
+            ...IconBtnSX,
+            ...boldIcon,
+            "& svg": {
+              ...boldIcon["& svg"],
+              transform: reversed ? "scaleY(-1)" : "none",
+              transition: "transform 200ms ease",
+            },
+          }}
+        >
           <FilterListRoundedIcon />
         </IconButton>
-        <IconButton sx={{ ...IconBtnSX, ...boldIcon }}>
+        <IconButton
+          aria-label="go to first card"
+          onClick={goToFirstCard}
+          sx={{ ...IconBtnSX, ...boldIcon }}
+        >
           <KeyboardBackspaceRoundedIcon />
         </IconButton>
       </Stack>
 
       <Swiper
-        key={selectedNav ?? "catalogue"}
+        key={`${selectedNav ?? "catalogue"}-${reversed ? "reversed" : "default"}`}
         modules={[FreeMode]}
         slidesPerView="auto"
         spaceBetween={16}
@@ -245,7 +280,7 @@ export default function AppCatalogueCapacitor({
                 </Stack>
               </SwiperSlide>
             ))
-          : selectedVideos.map((item) => (
+          : orderedVideos.map((item) => (
               <SwiperSlide key={item._id} style={slideStyle}>
                 <AppCatalogueCapacitorCard video={item} isNative={isNative} />
               </SwiperSlide>

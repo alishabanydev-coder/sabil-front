@@ -74,7 +74,7 @@ function GradientIcon({
 const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
   {
     kind: "save",
-    color: ["#0F70E3", "#044CD4"],
+    color: ["#6C32C9", "#044CD4"],
     label: "save",
     idleIcon: BookmarkBorderOutlinedIcon,
     activeIcon: BookmarkOutlinedIcon,
@@ -82,7 +82,7 @@ const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
   },
   {
     kind: "like",
-    color: ["#FB5C73", "#FB2C5C"],
+    color: ["#6C32C9", "#FB2C5C"],
     label: "likes",
     idleIcon: FavoriteBorderRoundedIcon,
     activeIcon: FavoriteRoundedIcon,
@@ -90,7 +90,7 @@ const STATS = (value: WatchCatalogueVideo): StatConfig[] => [
   },
   {
     kind: "view",
-    color: ["#7E4DDE", "#6C32C9"],
+    color: ["#6C32C9", "#6C32C9"],
     label: "views",
     idleIcon: VisibilityRoundedIcon,
     activeIcon: VisibilityRoundedIcon,
@@ -120,11 +120,9 @@ function RelatedStatRow({
       <GradientIcon icon={icon} colors={colors} />
       <Typography
         sx={{
-          color: colors[0],
+          color: "primary.main",
           fontWeight: 600,
-          fontSize: isNative
-            ? 12
-            : { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
+          fontSize: isNative ? 12 : { xs: 16, sm: 16, md: 15, lg: 16, xl: 18 },
         }}
       >
         {compactStat(number ?? 0)}
@@ -191,11 +189,7 @@ function RelatedStatItem({
 }) {
   if (action.kind === "view") {
     return (
-      <RelatedViewStat
-        videoId={videoId}
-        action={action}
-        isNative={isNative}
-      />
+      <RelatedViewStat videoId={videoId} action={action} isNative={isNative} />
     );
   }
 
@@ -311,7 +305,7 @@ function RelatedVideoCard({
             scale: 1.1,
           },
           "& .app-catalogue-page-play-button": {
-            bgcolor: alpha("#fff", 0.85),
+            bgcolor: alpha("#fff", 0.9),
             scale: 1.1,
             transition: "all 0.3s ease",
           },
@@ -346,7 +340,7 @@ function RelatedVideoCard({
             style={{
               objectFit: "contain",
               transition: "all 0.3s ease",
-              scale: '1.03',
+              scale: "1.03",
             }}
           />
         ) : null}
@@ -402,7 +396,7 @@ function RelatedVideoCard({
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
-            bgcolor: alpha("#fff", 0.7),
+            bgcolor: alpha("#fff", 0.85),
             cursor: "pointer",
           }}
         >
