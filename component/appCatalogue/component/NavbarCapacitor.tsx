@@ -55,8 +55,9 @@ const NavbarCapacitor = ({
       <Stack
         sx={{
           flexShrink: 0,
-          height: "88%",
-          aspectRatio: "1 / 1",
+          height: 84,
+          width: 84,
+          mt: 2,
           position: "relative",
         }}
       >
@@ -77,6 +78,7 @@ const NavbarCapacitor = ({
           height: "100%",
           px: 1,
           justifyContent: "center",
+          mt: 1,
           "& .swiper": {
             width: "100%",
             height: "100%",
@@ -122,7 +124,7 @@ const NavbarCapacitor = ({
                         cursor: "pointer",
                         boxShadow: isSelected ? 4 : 3,
                         borderRadius: 5,
-                        p: 0.8,
+                        p: 0.6,
                         bgcolor: (theme) =>
                           isSelected
                             ? alpha(theme.palette.primary.main, 0.9)

@@ -21,6 +21,7 @@ const BOTTOM_INSET = 12;
 const SIDE_INSET = 98;
 
 const boldIcon = {
+  p: 1.25,
   "& svg": {
     fontSize: 32,
     stroke: "currentColor",
@@ -31,14 +32,14 @@ const boldIcon = {
 const IconBtnSX = {
   bgcolor: "secondary.main",
   color: "white",
-  p: 1.2,
+  p: 1.5,
   border: "1px solid #fff",
   boxShadow: 3,
   "&:hover": {
     bgcolor: "secondary.light",
   },
   "& svg": {
-    fontSize: 32,
+    fontSize: 30,
   },
 };
 
@@ -178,8 +179,8 @@ export default function AppCatalogueCapacitor({
       <Stack
         sx={{
           position: "absolute",
-          left: 14,
-          top: 7,
+          left: 13,
+          top: 32,
           zIndex: 100,
           width: 90,
           height: "100%",

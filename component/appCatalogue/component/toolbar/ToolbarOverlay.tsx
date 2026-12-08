@@ -2,6 +2,7 @@ import {
   alpha,
   Box,
   Dialog,
+  Fade,
   IconButton,
   Stack,
   Tab,
@@ -12,7 +13,7 @@ import {
 } from "@mui/material";
 import Image from "next/image";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import HeartIcon from "@mui/icons-material/Favorite";
+import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
 import HistoryIcon from "@mui/icons-material/History";
 import { motion } from "framer-motion";
@@ -33,7 +34,7 @@ import {
 
 const INDICATOR_MS = 360;
 const INDICATOR_EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-const CARD_WIDTH = { xs: 300, md: 350 };
+const CARD_WIDTH = { xs: 290, md: 350 };
 
 const CARD_EASE = [0.2, 0.8, 0.2, 1] as const;
 
@@ -115,8 +116,13 @@ const ToolbarOverlay = ({
       open={open}
       onClose={onClose}
       fullScreen
+      slots={{ transition: Fade }}
+      slotProps={{
+        transition: { timeout: 500 },
+      }}
       sx={{
         "& .MuiDialog-paper": {
+          background: "transparent",
           direction: "ltr",
           width: "100%",
           height: "100%",
@@ -128,7 +134,7 @@ const ToolbarOverlay = ({
           position: "relative",
           overflow: "hidden",
           pl: { xs: 0, md: 4 },
-          pt: isNative ? 1 : 2,
+          pt: isNative ? 1 : { xs: 1, sm: 2 },
         },
       }}
     >
@@ -233,6 +239,7 @@ const ToolbarOverlay = ({
               minHeight: "auto",
               "&& .MuiTabs-indicator": {
                 right: "auto",
+
                 left: { sm: "50%", md: 0 },
                 width: { sm: isNative ? 54 : 58, md: "100%" },
                 top: { xs: isNative ? 2 : 4, sm: "auto" },
@@ -293,12 +300,12 @@ const ToolbarOverlay = ({
                 },
                 minHeight: {
                   xs: isNative ? 34 : 40,
-                  sm: isNative ? 50 : 58,
+                  sm: isNative ? 52 : 58,
                   md: "auto",
                 },
                 maxWidth: {
                   xs: isNative ? 34 : 40,
-                  sm: isNative ? 50 : 58,
+                  sm: isNative ? 52 : 58,
                   md: "none",
                 },
                 p: { xs: 0, sm: 0, md: isNative ? "8px 12px" : "12px 16px" },
@@ -327,7 +334,7 @@ const ToolbarOverlay = ({
           >
             <Tab
               disableRipple={true}
-              icon={<HeartIcon />}
+              icon={<FavoriteRoundedIcon />}
               iconPosition="start"
               label="Favorites"
               value="favorites"
@@ -389,7 +396,7 @@ const ToolbarOverlay = ({
             minHeight: 0,
             height: { xs: "auto", sm: "100%" },
             gap: 0.3,
-            pt: { xs: 0, sm: isNative ? 1.8 : 5, md: 4, lg: 5 },
+            pt: { xs: 0, sm: isNative ? 1 : 5, md: 4, lg: 5 },
           }}
         >
           <Stack
@@ -399,11 +406,11 @@ const ToolbarOverlay = ({
               flexShrink: 0,
               flexWrap: "wrap",
               alignItems: "center",
-              alignContent: "flex-start",
+              justifyContent: { xs: "center", sm: "flex-start" },
               gap: { xs: 0.8, sm: 1, md: 1.5 },
               pl: { xs: 2, sm: isNative ? 1.5 : 3 },
               pr: 2,
-              py: 1,
+              py: { xs: 0.5, sm: 1 },
             }}
           >
             {channelFilters.map((item) => {
@@ -431,7 +438,7 @@ const ToolbarOverlay = ({
                     flexDirection: "row",
                     flexShrink: 0,
                     px: {
-                      xs: isNative ? (isSelected ? 0.8 : 0.5) : 0.5,
+                      xs: isNative ? (isSelected ? 0.8 : 0.5) : 0.3,
                       md: 1,
                     },
                     py: { xs: 0.1, md: 0.4 },
@@ -450,13 +457,14 @@ const ToolbarOverlay = ({
                     borderColor: isSelected ? "#6FDBF4" : "#fff",
                     transition: "opacity 180ms ease, box-shadow 180ms ease",
                     "& span": {
+                      display: { xs: "none", md: "block" },
                       fontSize: { xs: 12, sm: 13, md: 15, lg: 16, xl: 18 },
                       fontWeight: 900,
                       color: isSelected ? "#fff" : "primary.main",
                     },
                     "& img": {
-                      width: { xs: 35, sm: 40, md: 48, lg: 58, xl: 64 },
-                      height: { xs: 28, sm: 30, md: 36, lg: 48, xl: 54 },
+                      width: { xs: 45, sm: 64, md: 48, lg: 58, xl: 64 },
+                      height: { xs: 42, sm: 58, md: 36, lg: 48, xl: 54 },
                       objectFit: "contain",
                     },
                   }}
@@ -537,9 +545,7 @@ const ToolbarOverlay = ({
                   sx={{ width: isNative ? 290 : CARD_WIDTH, flexShrink: 0 }}
                 >
                   <motion.div
-                    key={`${open ? "open" : "closed"}-${selectedTab}-${
-                      selectedChannel ?? "all"
-                    }-${video._id}`}
+                    key={`${selectedTab}-${selectedChannel ?? "all"}-${video._id}`}
                     initial={{ opacity: 0, y: 22 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
