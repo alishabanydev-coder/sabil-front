@@ -124,6 +124,7 @@ const AppIndex = ({
         isOpen={isSearchOpen}
         closeFn={closeSearch}
         allVideos={allVideos}
+        isNative={isNative}
       />
 
       <ToolbarOverlay

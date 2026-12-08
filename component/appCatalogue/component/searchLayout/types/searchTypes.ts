@@ -6,6 +6,7 @@ export type SearchLayoutProps = {
     isOpen: boolean;
     closeFn: () => void;
     allVideos: VideoData[];
+    isNative?: boolean;
   };
   
 export  type ReactionKind = "save" | "like" | "view";

@@ -15,8 +15,10 @@ import Image from "next/image";
 import CloseIcon from "@mui/icons-material/Close";
 import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import { Keyboard } from "@capacitor/keyboard";
 import { SearchLayoutProps } from "./types/searchTypes";
 import {
   MicWaveIcon,
@@ -41,14 +43,29 @@ const costumeList = [
   "Eid",
 ];
 
-const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
+const SearchLayout = ({
+  isOpen,
+  closeFn,
+  allVideos,
+  isNative = false,
+}: SearchLayoutProps) => {
   const router = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const hidingKeyboardRef = useRef(false);
+  const committingRef = useRef(false);
   const [word, setWord] = useState<string>("");
   const [listening, setListening] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
 
   const closeSearchModal = () => {
+    if (inputRef.current) {
+      inputRef.current.readOnly = false;
+    }
     setWord("");
     setListening(false);
+    setFocused(false);
+    setSubmittedQuery(null);
     closeFn();
   };
 
@@ -57,6 +74,61 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
   };
 
   const query = word.trim().toLowerCase();
+
+  const hideKeyboardKeepFocus = () => {
+    const input = inputRef.current;
+    if (!input) {
+      return;
+    }
+
+    hidingKeyboardRef.current = true;
+    input.readOnly = true;
+
+    const restoreFocus = () => {
+      if (document.activeElement !== input) {
+        input.focus({ preventScroll: true });
+      }
+      window.setTimeout(() => {
+        hidingKeyboardRef.current = false;
+      }, 120);
+    };
+
+    if (Capacitor.isPluginAvailable("Keyboard")) {
+      void Keyboard.hide()
+        .then(restoreFocus)
+        .catch(() => {
+          input.blur();
+          window.setTimeout(restoreFocus, 40);
+        });
+      return;
+    }
+
+    input.blur();
+    window.setTimeout(restoreFocus, 40);
+  };
+
+  const commitSearch = () => {
+    if (!isNative || committingRef.current) {
+      return;
+    }
+    committingRef.current = true;
+    setSubmittedQuery(query);
+    hideKeyboardKeepFocus();
+    window.setTimeout(() => {
+      committingRef.current = false;
+    }, 250);
+  };
+
+  const handleSearchKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (event.key !== "Enter") {
+      return;
+    }
+    event.preventDefault();
+    commitSearch();
+  };
+
   const filteredVideos = useMemo(() => {
     const queryWords = query.split(/\s+/).filter(Boolean);
     if (queryWords.length === 0) {
@@ -74,6 +146,13 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
         return leftRank.tier - rightRank.tier || rightRank.hits - leftRank.hits;
       });
   }, [allVideos, query]);
+
+  const hasResults = filteredVideos.length > 0;
+  const showFullResults =
+    hasResults && (!isNative || (submittedQuery !== null && submittedQuery === query));
+  const showImagePreview = isNative && hasResults && !showFullResults;
+  const searchDocked = isNative ? focused || hasResults : hasResults;
+  const showSuggestions = !isNative || (!focused && query.length === 0);
 
   return (
     <Dialog
@@ -124,32 +203,67 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
           sx={{
             position: "relative",
             width: { xs: "80%", md: "75%" },
-            minHeight: filteredVideos.length === 0 ? "auto" : "100%",
+            minHeight: searchDocked ? "100%" : "auto",
             mx: "auto",
-            my: filteredVideos.length === 0 ? "auto" : 0,
-            pt: filteredVideos.length === 0 ? 0 : 5,
+            my: searchDocked ? 0 : "auto",
+            pt: searchDocked ? 5 : 0,
             gap: 1,
             flexShrink: 0,
           }}
         >
-          <OutlinedInput
-            id="outlined-basic"
-            value={word}
-            onChange={handleWordChange}
-            placeholder="Search..."
+          <Box
+            component="form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              commitSearch();
+            }}
             sx={{
               position: "sticky",
-              top:
-                filteredVideos.length === 0
-                  ? {
-                      xs: "calc(50% - 100px)",
-                      sm: "calc(50% - 100px)",
-                      md: "calc(50% - 84px)",
-                      lg: "calc(50% - 72px)",
-                    }
-                  : 10,
-              transition: "top .3s ease",
+              top: searchDocked
+                ? 10
+                : {
+                    xs: "calc(50% - 100px)",
+                    sm: "calc(50% - 100px)",
+                    md: "calc(50% - 84px)",
+                    lg: "calc(50% - 72px)",
+                  },
               zIndex: 1,
+              width: "100%",
+              flexShrink: 0,
+              transition: "top .3s ease",
+            }}
+          >
+          <OutlinedInput
+            id="outlined-basic"
+            inputRef={inputRef}
+            value={word}
+            onChange={handleWordChange}
+            onFocus={() => {
+              if (isNative) {
+                setFocused(true);
+              }
+            }}
+            onBlur={() => {
+              if (!isNative || hidingKeyboardRef.current) {
+                return;
+              }
+              setFocused(false);
+              if (inputRef.current) {
+                inputRef.current.readOnly = false;
+              }
+            }}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search..."
+            inputProps={{
+              enterKeyHint: isNative ? "search" : undefined,
+              onPointerDown: () => {
+                const input = inputRef.current;
+                if (input?.readOnly) {
+                  input.readOnly = false;
+                }
+              },
+            }}
+            sx={{
               width: "100%",
               mx: "auto",
               flexShrink: 0,
@@ -201,6 +315,7 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
             endAdornment={
               <InputAdornment position="end">
                 <IconButton
+                  type="button"
                   aria-label={listening ? "stop listening" : "search by voice"}
                   onClick={() => setListening((on) => !on)}
                   sx={{
@@ -227,7 +342,9 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
               </InputAdornment>
             }
           />
+          </Box>
 
+          {showSuggestions ? (
           <Stack
             sx={{
               width: { xs: "98%", md: "96%" },
@@ -258,9 +375,58 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
               </Button>
             ))}
           </Stack>
+          ) : null}
+
+          {showImagePreview ? (
+            <Stack
+              key={`preview-${query}`}
+              sx={{
+                width: { xs: "98%", md: "96%" },
+                mx: "auto",
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "flex-start",
+                gap: 1,
+              }}
+            >
+              {filteredVideos.map((video, index) => (
+                <Box
+                  key={video._id}
+                  onClick={() => router.push(`app/watch/${video._id}`)}
+                  sx={{
+                    width: "calc((100% - 24px) / 4)",
+                    aspectRatio: "16 / 9",
+                    flexShrink: 0,
+                    bgcolor: "#FDFDFD",
+                    boxShadow: 3,
+                    borderRadius: 4,
+                    overflow: "hidden",
+                    cursor: "pointer",
+                    animation: `${searchResultIn} 0.35s ease backwards`,
+                    animationDelay: `${Math.min(index, 10) * 0.05}s`,
+                  }}
+                >
+                  <Image
+                    src={video.thumbnail}
+                    alt={video.title}
+                    width={160}
+                    height={90}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                  />
+                </Box>
+              ))}
+            </Stack>
+          ) : null}
 
           <Stack key={query} sx={{ gap: 1 }}>
-            {filteredVideos.map((video, index) => (
+            {showFullResults
+              ? filteredVideos.map((video, index) => (
               <Stack
                 key={video._id}
                 onClick={() => router.push(`app/watch/${video._id}`)}
@@ -361,7 +527,8 @@ const SearchLayout = ({ isOpen, closeFn, allVideos }: SearchLayoutProps) => {
                   </Stack>
                 </Stack>
               </Stack>
-            ))}
+            ))
+              : null}
           </Stack>
         </Stack>
       </Box>

@@ -510,13 +510,6 @@ const ToolbarOverlay = ({
               gap: { xs: 0.5, sm: 1.8, md: 3 },
               px: 3,
               scrollbarWidth: "thin",
-              // borderTop: "1px solid",
-              // borderColor: "primary.main",
-              // boxShadow: (theme) =>
-              //   `inset -8px 15px 14px -8px ${alpha(
-              //     theme.palette.primary.main,
-              //     0.55
-              //   )}`,
               pt: 1.5,
               scrollbarColor: (theme) =>
                 `${theme.palette.primary.main} transparent`,
