@@ -1,11 +1,71 @@
 ﻿"use client";
 
-import { Skeleton, Stack, Typography } from "@mui/material";
+import { Box, keyframes, Skeleton, Stack, Typography } from "@mui/material";
+import { useMemo, useState } from "react";
 import ChannelFeaturedRail from "../ChannelFeaturedRail";
-import type { AppCatalogueProps } from "../navbarTypes";
+import type { AppCatalogueProps, VideoData } from "../navbarTypes";
 import AppCataloguePageCard from "./component/AppCataloguePageCard";
+import EditHeader from "./component/EditHeader";
 
 const CARD_SKELETON_COUNT = 6;
+
+const cardEnter = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
+export type CatalogueSort = "latest" | "popular" | "oldest";
+
+function videoRecency(video: VideoData, index: number) {
+  const dated = video as VideoData & {
+    createdAt?: string;
+    publishedAt?: string;
+  };
+  const parsed = Date.parse(dated.publishedAt || dated.createdAt || "");
+  if (Number.isFinite(parsed)) {
+    return parsed;
+  }
+
+  if (/^[a-f\d]{24}$/i.test(video._id)) {
+    return Number.parseInt(video._id.slice(0, 8), 16);
+  }
+
+  return -index;
+}
+
+function videoPopularity(video: VideoData) {
+  return (Number(video.viewCount) || 0) + (Number(video.appViewCount) || 0);
+}
+
+function sortCatalogueVideos(videos: VideoData[], sort: CatalogueSort) {
+  return videos
+    .map((video, index) => ({ video, index }))
+    .sort((left, right) => {
+      if (sort === "popular") {
+        const byViews =
+          videoPopularity(right.video) - videoPopularity(left.video);
+        if (byViews !== 0) {
+          return byViews;
+        }
+      }
+
+      const byTime =
+        videoRecency(right.video, right.index) -
+        videoRecency(left.video, left.index);
+      if (sort === "oldest") {
+        return -byTime || left.index - right.index;
+      }
+
+      return byTime || left.index - right.index;
+    })
+    .map((item) => item.video);
+}
 
 export default function AppCataloguePage({
   navigationButtons,
@@ -15,8 +75,14 @@ export default function AppCataloguePage({
   featuredVideos,
   allVideos,
   selectedNav = "home",
+  openToolbar,
 }: AppCatalogueProps) {
   const isHome = selectedNav === "home";
+  const [sort, setSort] = useState<CatalogueSort>("latest");
+  const displayedVideos = useMemo(
+    () => (isHome ? sortCatalogueVideos(selectedVideos, sort) : selectedVideos),
+    [isHome, selectedVideos, sort]
+  );
 
   const isCatalogueLoading =
     navigationButtons.length === 0 &&
@@ -40,27 +106,35 @@ export default function AppCataloguePage({
       }}
     >
       {isHome ? (
-        <Typography
-          variant="h6"
-          sx={{
-            display: { xs: "none", sm: "block" },
-            width: "82%",
-            mx: "auto",
-            textAlign: "start",
-            fontWeight: 800,
-            fontSize: { xs: 24, md: 36 },
-            textTransform: "uppercase",
-            color: "primary.main",
-          }}
-        >
-          Explore by theme
-        </Typography>
+        <>
+          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} />
+
+          <Typography
+            variant="h6"
+            sx={{
+              display: { xs: "none", sm: "block" },
+              width: "82%",
+              mx: "auto",
+              textAlign: "start",
+              fontWeight: 800,
+              fontSize: { xs: 24, md: 36 },
+              textTransform: "uppercase",
+              color: "primary.main",
+            }}
+          >
+            Explore by theme
+          </Typography>
+        </>
       ) : (
-        <ChannelFeaturedRail
-          videos={featuredVideos}
-          isLoading={isCatalogueLoading}
-        />
+        <>
+          <ChannelFeaturedRail
+            videos={featuredVideos}
+            isLoading={isCatalogueLoading}
+          />
+          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} />
+        </>
       )}
+
       {/* cards */}
       <Stack
         sx={{
@@ -128,11 +202,18 @@ export default function AppCataloguePage({
                 </Stack>
               </Stack>
             ))
-          : selectedVideos.map((item) => (
-              <AppCataloguePageCard
-                key={item._id}
-                video={item}
-              />
+          : displayedVideos.map((item) => (
+              <Box
+                key={`${sort}-${item._id}`}
+                sx={{
+                  animation: `${cardEnter} 540ms cubic-bezier(0.22, 1, 0.36, 1) both`,
+                  "@media (prefers-reduced-motion: reduce)": {
+                    animation: "none",
+                  },
+                }}
+              >
+                <AppCataloguePageCard video={item} />
+              </Box>
             ))}
       </Stack>
     </Stack>

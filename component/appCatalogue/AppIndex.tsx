@@ -135,7 +135,7 @@ const AppIndex = ({
       />
       
       <Navbar
-        openSearch={openToolbar}
+        openSearch={openSearch}
         displayMode={displayMode}
         navigationButtons={navigationButtons}
         selectedNav={selectedNav}
@@ -156,7 +156,7 @@ const AppIndex = ({
         {isNative ? (
           <AppCatalogueCapacitor {...catalogueProps} isNative={isNative} openToolbar={openToolbar} />
         ) : (
-          <AppCataloguePage {...catalogueProps} />
+          <AppCataloguePage {...catalogueProps} openToolbar={openToolbar}/>
         )}
 
       </Box>

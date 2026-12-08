@@ -239,7 +239,6 @@ const ToolbarOverlay = ({
               minHeight: "auto",
               "&& .MuiTabs-indicator": {
                 right: "auto",
-
                 left: { sm: "50%", md: 0 },
                 width: { sm: isNative ? 54 : 58, md: "100%" },
                 top: { xs: isNative ? 2 : 4, sm: "auto" },
@@ -314,19 +313,26 @@ const ToolbarOverlay = ({
               },
               "& .MuiTab-icon": {
                 mr: { xs: 0, sm: 0, md: 1 },
+                "@media (max-width:599.95px)": {
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  transform: "translate(-50%, -50%)",
+                  margin: "0 !important",
+                },
                 ...(isNative
                   ? {
-                      position: { xs: "absolute", md: "relative" },
-                      left: { xs: "50%", md: "auto" },
-                      top: { xs: "50%", md: "auto" },
+                      position: { sm: "absolute", md: "relative" },
+                      left: { sm: "50%", md: "auto" },
+                      top: { sm: "50%", md: "auto" },
                       transform: {
-                        xs: "translate(-50%, -50%)",
+                        sm: "translate(-50%, -50%)",
                         md: "none",
                       },
-                      marginTop: { xs: "0px !important", md: 0 },
-                      marginBottom: { xs: "0px !important", md: 0 },
-                      marginLeft: { xs: "0px !important", md: 0 },
-                      marginRight: { xs: "0px !important", md: "8px" },
+                      marginTop: { sm: "0px !important", md: 0 },
+                      marginBottom: { sm: "0px !important", md: 0 },
+                      marginLeft: { sm: "0px !important", md: 0 },
+                      marginRight: { sm: "0px !important", md: "8px" },
                     }
                   : {}),
               },

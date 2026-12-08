@@ -39,4 +39,5 @@ export type AppCatalogueProps = {
   allVideos: VideoData[];
   selectedVideos: VideoData[];
   selectedNav?: string;
+  openToolbar: () => void;
 };

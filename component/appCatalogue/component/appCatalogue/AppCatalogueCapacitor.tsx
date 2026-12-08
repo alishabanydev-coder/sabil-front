@@ -1,6 +1,6 @@
 "use client";
 
-import { IconButton, Skeleton, Stack } from "@mui/material";
+import { Box, IconButton, keyframes, Skeleton, Stack } from "@mui/material";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperType } from "swiper";
@@ -9,9 +9,9 @@ import "swiper/css";
 import "swiper/css/free-mode";
 import type { AppCatalogueProps } from "../navbarTypes";
 import AppCatalogueCapacitorCard from "./component/AppCatalogueCapacitorCard";
-import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import FilterListRoundedIcon from "@mui/icons-material/FilterListRounded";
 import KeyboardBackspaceRoundedIcon from "@mui/icons-material/KeyboardBackspaceRounded";
+import WidgetsRoundedIcon from "@mui/icons-material/WidgetsRounded";
 import { APP_GRADIENT } from "../../appGradient";
 
 const CARD_SKELETON_COUNT = 4;
@@ -19,6 +19,17 @@ const CARD_ASPECT = 16 / 9;
 const TOP_INSET = 7;
 const BOTTOM_INSET = 12;
 const SIDE_INSET = 98;
+
+const railEnter = keyframes`
+  from {
+    opacity: 0;
+    transform: translateX(56px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+`;
 
 const boldIcon = {
   p: 1.25,
@@ -209,7 +220,7 @@ export default function AppCatalogueCapacitor({
         }}
       >
         <IconButton sx={IconBtnSX} onClick={openToolbar}>
-          <FavoriteRoundedIcon />
+          <WidgetsRoundedIcon />
         </IconButton>
         <IconButton
           aria-label="reverse sort order"
@@ -236,8 +247,21 @@ export default function AppCatalogueCapacitor({
         </IconButton>
       </Stack>
 
+      <Box
+        key={`${selectedNav ?? "catalogue"}-${
+          reversed ? "reversed" : "default"
+        }`}
+        sx={{
+          width: "100%",
+          height: "100%",
+          minWidth: 0,
+          animation: `${railEnter} 550ms cubic-bezier(0.22, 1, 0.36, 1) both`,
+          "@media (prefers-reduced-motion: reduce)": {
+            animation: "none",
+          },
+        }}
+      >
       <Swiper
-        key={`${selectedNav ?? "catalogue"}-${reversed ? "reversed" : "default"}`}
         modules={[FreeMode]}
         slidesPerView="auto"
         spaceBetween={16}
@@ -287,6 +311,7 @@ export default function AppCatalogueCapacitor({
               </SwiperSlide>
             ))}
       </Swiper>
+      </Box>
     </Stack>
   );
 }
