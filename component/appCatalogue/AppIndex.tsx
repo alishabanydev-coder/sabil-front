@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { Box, Stack } from "@mui/material";
 import AppCataloguePage from "./component/appCatalogue/AppCataloguePage";
@@ -111,15 +112,53 @@ const AppIndex = ({
   const isNative = displayMode === "native";
   const isMobile = displayMode === "mobile";
 
+  const isDesktop = !isNative && !isMobile;
+  const navbar = (
+    <Navbar
+      openSearch={openSearch}
+      displayMode={displayMode}
+      navigationButtons={navigationButtons}
+      selectedNav={selectedNav}
+      setSelectedNav={setSelectedNav}
+      allVideos={allVideos}
+      suggestedVideos={suggestedVideos}
+    />
+  );
+
   return (
     <Stack
       sx={{
+        position: isDesktop ? "relative" : undefined,
         width: "100%",
         height: isNative ? "100%" : isMobile ? "100dvh" : "auto",
         overflow: isNative || isMobile ? "hidden" : "visible",
         backgroundImage: isNative || isMobile ? APP_GRADIENT : "none",
       }}
     >
+      {isDesktop && (
+        <Box
+          aria-hidden
+          sx={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            aspectRatio: "1448 / 503",
+            zIndex: 0,
+            pointerEvents: "none",
+          }}
+        >
+          <Image
+            src="/application-background.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            style={{ objectFit: "cover", objectPosition: "center top" }}
+          />
+        </Box>
+      )}
+
       <SearchLayout
         isOpen={isSearchOpen}
         closeFn={closeSearch}
@@ -135,19 +174,16 @@ const AppIndex = ({
         isNative={isNative}
       />
       
-      <Navbar
-        openSearch={openSearch}
-        displayMode={displayMode}
-        navigationButtons={navigationButtons}
-        selectedNav={selectedNav}
-        setSelectedNav={setSelectedNav}
-        allVideos={allVideos}
-        suggestedVideos={suggestedVideos}
-      />
+      {isDesktop ? (
+        <Box sx={{ position: "relative", zIndex: 1 }}>{navbar}</Box>
+      ) : (
+        navbar
+      )}
 
       <Box
         sx={{
           position: "relative",
+          zIndex: isDesktop ? 1 : undefined,
           display: "flex",
           flexDirection: "column",
           flex: 1,

@@ -107,7 +107,7 @@ export default function AppCataloguePage({
     >
       {isHome ? (
         <>
-          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} />
+          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} isHome={isHome} />
 
           <Typography
             variant="h6"
@@ -131,7 +131,7 @@ export default function AppCataloguePage({
             videos={featuredVideos}
             isLoading={isCatalogueLoading}
           />
-          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} />
+          <EditHeader openToolbar={openToolbar} sort={sort} setSort={setSort} isHome={isHome} />
         </>
       )}
 

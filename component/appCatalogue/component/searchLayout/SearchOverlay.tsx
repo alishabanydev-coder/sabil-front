@@ -223,7 +223,8 @@ const SearchLayout = ({
                 ? 10
                 : {
                     xs: "calc(50% - 100px)",
-                    sm: "calc(50% - 100px)",
+                    sm: 10,
+                    // sm: "calc(50% - 220px)",
                     md: "calc(50% - 84px)",
                     lg: "calc(50% - 72px)",
                   },

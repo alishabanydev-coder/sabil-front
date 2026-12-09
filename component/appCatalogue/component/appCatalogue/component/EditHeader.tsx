@@ -24,21 +24,23 @@ function SortTabLabel({ children }: { children: string }) {
 const EditHeader = ({
   openToolbar,
   sort,
+  isHome,
   setSort,
 }: {
   openToolbar: () => void;
   sort: "latest" | "popular" | "oldest";
   setSort: (sort: "latest" | "popular" | "oldest") => void;
+  isHome: boolean;
 }) => {
   return (
     <Stack
       sx={{
-        position: {xs: "sticky", sm: "relative"},
-        top: {xs: -24, sm: "auto"},
-        zIndex: {xs: 1000, sm: "auto"},
+        position: { xs: "sticky", sm: "relative" },
+        top: { xs: -24, sm: "auto" },
+        zIndex: { xs: 1000, sm: "auto" },
         width: { xs: "92%", sm: "90%", md: "80%" },
         flexDirection: "row",
-        mt: { xs: 0, sm: 3, md: 5 },
+        mt: isHome ? { xs: 0, sm: 3, md: 5 } : { xs: 0, sm: 0, md: 0 },
         mb: 1,
         mx: "auto",
         gap: { xs: 1, sm: 2, md: 3 },
@@ -153,13 +155,18 @@ const EditHeader = ({
               "&.Mui-selected": {
                 color: "#fff",
                 transitionDelay: "340ms",
+                "& svg": {
+                  // color: "warning.main",
+                  color: "#FFC31B",
+                },
               },
             },
             "&& .MuiTab-icon": {
               position: "relative",
               zIndex: 2,
               fontSize: { xs: 18, sm: 20, md: 22, lg: 30, xl: 32 },
-              color: "#FFC31B",
+              // color: "#FFC31B",
+              color: "secondary.main",
               margin: 0,
             },
           }}
@@ -214,6 +221,7 @@ const EditHeader = ({
                 color: "#fff",
               },
               "& svg": {
+                color: "#FFC31B",
                 width: { xs: 25, sm: 21, md: 22, lg: 28, xl: 30 },
                 height: { xs: 25, sm: 21, md: 22, lg: 28, xl: 30 },
                 transition: "transform 300ms ease-out",

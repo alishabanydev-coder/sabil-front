@@ -68,23 +68,8 @@ const NavbarDesktop = ({
         position: "relative",
         width: "100%",
         mb: isHome ? 0 : { sm: 1, md: 0 },
-        "main-background-image": {
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-        },
       }}
     >
-      <Image
-        src="/application-background.webp"
-        alt="main background"
-        fill
-        priority
-        sizes="100vw"
-        style={{ objectFit: "fill", zIndex: 0, pointerEvents: "none" }}
-      />
       <Stack
         sx={{
           flexDirection: "row",
