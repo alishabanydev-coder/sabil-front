@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Alert,
   Box,
   Stack,
   Typography,
@@ -10,9 +11,11 @@ import {
   InputAdornment,
   OutlinedInput,
   Button,
+  Snackbar,
 } from "@mui/material";
 import Image from "next/image";
 import CloseIcon from "@mui/icons-material/Close";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { useMemo, useRef, useState } from "react";
@@ -31,6 +34,12 @@ import {
   STATS,
   videoStatCount,
 } from "./util/UIUtils";
+import {
+  collectCatalogueWords,
+  searchWords,
+  videoMatchesQuery,
+} from "./util/spellingMatch";
+import { useVoiceSearch } from "./util/useVoiceSearch";
 
 const costumeList = [
   "Yusuf Aur Maryam",
@@ -54,16 +63,25 @@ const SearchLayout = ({
   const hidingKeyboardRef = useRef(false);
   const committingRef = useRef(false);
   const [word, setWord] = useState<string>("");
-  const [listening, setListening] = useState(false);
   const [focused, setFocused] = useState(false);
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
+  const {
+    listening,
+    supported,
+    hint,
+    clearHint,
+    toggleListening,
+    stopListening,
+  } = useVoiceSearch({
+    onTranscript: setWord,
+  });
 
   const closeSearchModal = () => {
     if (inputRef.current) {
       inputRef.current.readOnly = false;
     }
+    stopListening();
     setWord("");
-    setListening(false);
     setFocused(false);
     setSubmittedQuery(null);
     closeFn();
@@ -129,23 +147,36 @@ const SearchLayout = ({
     commitSearch();
   };
 
+  const clearSearch = () => {
+    stopListening();
+    setWord("");
+    setSubmittedQuery(null);
+    if (inputRef.current) {
+      inputRef.current.readOnly = false;
+    }
+  };
+
+  const catalogueWords = useMemo(
+    () => collectCatalogueWords(allVideos.map((video) => video.title)),
+    [allVideos]
+  );
+
   const filteredVideos = useMemo(() => {
-    const queryWords = query.split(/\s+/).filter(Boolean);
+    const queryWords = searchWords(query);
     if (queryWords.length === 0) {
       return [];
     }
 
     return allVideos
-      .filter((video) => {
-        const title = video.title.toLowerCase();
-        return queryWords.some((part) => title.includes(part));
-      })
+      .filter((video) =>
+        videoMatchesQuery(video.title, queryWords, catalogueWords)
+      )
       .sort((left, right) => {
-        const leftRank = searchRank(left.title, queryWords);
-        const rightRank = searchRank(right.title, queryWords);
+        const leftRank = searchRank(left.title, queryWords, catalogueWords);
+        const rightRank = searchRank(right.title, queryWords, catalogueWords);
         return leftRank.tier - rightRank.tier || rightRank.hits - leftRank.hits;
       });
-  }, [allVideos, query]);
+  }, [allVideos, catalogueWords, query]);
 
   const hasResults = filteredVideos.length > 0;
   const showFullResults =
@@ -314,11 +345,32 @@ const SearchLayout = ({
               </InputAdornment>
             }
             endAdornment={
-              <InputAdornment position="end">
+              <InputAdornment position="end" sx={{ gap: 0.25 }}>
+                {word ? (
+                  <IconButton
+                    type="button"
+                    aria-label="clear search"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={clearSearch}
+                    sx={{
+                      p: 0.5,
+                      maxHeight: "none",
+                    }}
+                  >
+                    <CloseRoundedIcon
+                      sx={{
+                        color: "primary.main",
+                        fontSize: { xs: 22, sm: 26, md: 28, lg: 32, xl: 36 },
+                      }}
+                    />
+                  </IconButton>
+                ) : null}
                 <IconButton
                   type="button"
-                  aria-label={listening ? "stop listening" : "search by voice"}
-                  onClick={() => setListening((on) => !on)}
+                  aria-label={
+                    listening ? "stop listening" : "search by voice"
+                  }
+                  onClick={toggleListening}
                   sx={{
                     p: 0.5,
                     maxHeight: "none",
@@ -334,7 +386,7 @@ const SearchLayout = ({
                   ) : (
                     <MicRoundedIcon
                       sx={{
-                        color: "primary.main",
+                        color: supported ? "primary.main" : "action.disabled",
                         fontSize: { xs: 24, sm: 30, md: 32, lg: 36, xl: 40 },
                       }}
                     />
@@ -344,6 +396,34 @@ const SearchLayout = ({
             }
           />
           </Box>
+
+          <Snackbar
+            open={Boolean(hint)}
+            autoHideDuration={hint?.severity === "error" ? 7000 : 5000}
+            onClose={(_event, reason) => {
+              if (reason === "clickaway") {
+                return;
+              }
+              clearHint();
+            }}
+            anchorOrigin={{ vertical: "top", horizontal: "center" }}
+            sx={{ zIndex: (theme) => theme.zIndex.modal + 2 }}
+          >
+            <Alert
+              severity={hint?.severity ?? "info"}
+              variant="filled"
+              onClose={clearHint}
+              sx={{
+                width: "100%",
+                minWidth: { xs: 280, sm: 420 },
+                maxWidth: 640,
+                alignItems: "center",
+                fontWeight: 700,
+              }}
+            >
+              {hint?.message}
+            </Alert>
+          </Snackbar>
 
           {showSuggestions ? (
           <Stack

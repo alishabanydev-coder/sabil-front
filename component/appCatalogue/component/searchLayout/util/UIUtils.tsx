@@ -10,6 +10,7 @@ import { useVideoReaction } from "@/component/appCatalogue/hooks/useVideoReactio
 import { useSyncExternalStore } from "react";
 import { VideoData } from "../../navbarTypes";
 import { compactStat } from "../../appCatalogue/component/compactStat";
+import { queryWordHitsTitle } from "./spellingMatch";
 import {
   getReactionsSnapshot,
   getViewTotal,
@@ -191,19 +192,22 @@ export function SearchViewStat({
   );
 }
 
-export function searchRank(title: string, queryWords: string[]) {
-  const parts = title.split(/\|+/).map((part) => part.trim().toLowerCase());
+export function searchRank(
+  title: string,
+  queryWords: string[],
+  catalogueWords: ReadonlySet<string> = new Set()
+) {
+  const parts = title.split(/\|+/);
   const name = parts[0] ?? "";
   const detail = parts[1] ?? "";
-  const nameHits = queryWords.filter((part) => name.includes(part)).length;
-  const detailHits = queryWords.filter((part) => detail.includes(part)).length;
+  const hitCount = (part: string) =>
+    queryWords.filter((word) => queryWordHitsTitle(word, part, catalogueWords))
+      .length;
+  const nameHits = hitCount(name);
+  const detailHits = hitCount(detail);
   const tier = nameHits > 0 ? 0 : detailHits > 0 ? 1 : 2;
   const hits =
-    tier === 0
-      ? nameHits
-      : tier === 1
-      ? detailHits
-      : queryWords.filter((part) => title.toLowerCase().includes(part)).length;
+    tier === 0 ? nameHits : tier === 1 ? detailHits : hitCount(title);
 
   return { tier, hits };
 }

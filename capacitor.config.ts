@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   appId: "com.sabeelkids.app",
   appName: "Sabeel Kids",
   webDir: "capacitor-www",
+  // Native plugin rejects (e.g. speech "No match") use console.error via the
+  // bridge logger; Next dev overlay treats that as an app crash. Keep quiet.
+  loggingBehavior: "none",
   server: {
     url: serverUrl,
     cleartext: serverUrl.startsWith("http://"),
