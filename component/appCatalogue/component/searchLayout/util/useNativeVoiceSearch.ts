@@ -10,7 +10,13 @@ const VOICE_LANG = "en-IN";
 const UNSUPPORTED_HINT: VoiceSearchHint = {
   severity: "info",
   message:
-    "Voice search isn’t available on this device. Check that Google speech services are installed.",
+    "Voice search isn’t available. Install/update Google app, or rebuild the Android app so the speech plugin is included.",
+};
+
+const PLUGIN_MISSING_HINT: VoiceSearchHint = {
+  severity: "warning",
+  message:
+    "Speech plugin missing in this install. Rebuild/reinstall the app with: npm run cap:run:phone",
 };
 
 const PERMISSION_HINT: VoiceSearchHint = {
@@ -67,6 +73,14 @@ function hintFromNativeError(error: unknown): VoiceSearchHint {
   const message = errorMessage(error);
   const lower = message.toLowerCase();
 
+  if (
+    lower.includes("unimplemented") ||
+    lower.includes("not implemented") ||
+    lower.includes("plugin is not implemented") ||
+    lower.includes("appspeechrecognition")
+  ) {
+    return PLUGIN_MISSING_HINT;
+  }
   if (lower.includes("permission") || lower.includes("denied")) {
     return PERMISSION_HINT;
   }
@@ -211,7 +225,8 @@ export function useNativeVoiceSearch({
 
       const result = await AppSpeechRecognition.start({
         language: VOICE_LANG,
-        partialResults: true,
+        popup: true,
+        partialResults: false,
       });
 
       const finalText = firstMatch(result?.matches);

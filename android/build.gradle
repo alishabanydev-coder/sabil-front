@@ -22,6 +22,12 @@ allprojects {
         google()
         mavenCentral()
     }
+
+    // Avoid transforming androidx.tracing AARs (broken Google Maven download /
+    // Windows long transform paths). App module ships the JAR from app/libs.
+    configurations.configureEach {
+        exclude group: 'androidx.tracing', module: 'tracing'
+    }
 }
 
 task clean(type: Delete) {

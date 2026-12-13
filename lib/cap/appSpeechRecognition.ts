@@ -9,6 +9,8 @@ export type AppSpeechPermissionStatus = {
 export type AppSpeechStartOptions = {
   language?: string;
   partialResults?: boolean;
+  /** Android system voice sheet. More reliable than in-WebView recognizer. */
+  popup?: boolean;
 };
 
 export type AppSpeechMatches = {

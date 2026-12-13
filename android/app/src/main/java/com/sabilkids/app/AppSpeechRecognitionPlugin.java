@@ -1,13 +1,16 @@
 package com.sabeelkids.app;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import androidx.activity.result.ActivityResult;
 import androidx.annotation.Nullable;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -15,6 +18,7 @@ import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -45,7 +49,7 @@ public class AppSpeechRecognitionPlugin extends Plugin {
     @PluginMethod
     public void available(PluginCall call) {
         JSObject result = new JSObject();
-        result.put("available", SpeechRecognizer.isRecognitionAvailable(getContext()));
+        result.put("available", isSpeechAvailable());
         call.resolve(result);
     }
 
@@ -70,8 +74,10 @@ public class AppSpeechRecognitionPlugin extends Plugin {
 
     @PluginMethod
     public void start(PluginCall call) {
-        if (!SpeechRecognizer.isRecognitionAvailable(getContext())) {
-            call.reject("Speech recognition is not available on this device");
+        if (!isSpeechAvailable()) {
+            call.reject(
+                "Speech recognition is not available. Install/update Google app / speech services."
+            );
             return;
         }
 
@@ -81,16 +87,25 @@ public class AppSpeechRecognitionPlugin extends Plugin {
         }
 
         final String language = call.getString("language", "en-IN");
-        wantPartialResults = Boolean.TRUE.equals(call.getBoolean("partialResults", true));
+        // Prefer system sheet: more reliable than in-process SpeechRecognizer in WebView apps.
+        final boolean usePopup = Boolean.TRUE.equals(call.getBoolean("popup", true));
+        wantPartialResults =
+            !usePopup && Boolean.TRUE.equals(call.getBoolean("partialResults", true));
 
         mainHandler.post(() -> {
             try {
-                beginListening(call, language);
+                if (usePopup) {
+                    beginPopupListening(call, language);
+                } else {
+                    beginInAppListening(call, language);
+                }
             } catch (Exception error) {
                 isListening = false;
                 activeCall = null;
                 String message = error.getMessage();
-                call.reject(message != null ? message : "Could not start speech recognition");
+                call.reject(
+                    message != null ? message : "Could not start speech recognition"
+                );
             }
         });
     }
@@ -110,10 +125,52 @@ public class AppSpeechRecognitionPlugin extends Plugin {
         call.resolve(result);
     }
 
+    @ActivityCallback
+    private void speechPopupResult(PluginCall call, ActivityResult result) {
+        isListening = false;
+        notifyListening("stopped");
+        activeCall = null;
+
+        if (call == null) {
+            return;
+        }
+
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            JSObject payload = new JSObject();
+            payload.put("matches", new JSArray());
+            call.resolve(payload);
+            return;
+        }
+
+        ArrayList<String> matches =
+            result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (matches == null) {
+            matches = new ArrayList<>();
+        }
+
+        JSObject payload = new JSObject();
+        payload.put("matches", new JSArray(matches));
+        if (!matches.isEmpty()) {
+            notifyListeners(PARTIAL_EVENT, payload);
+        }
+        call.resolve(payload);
+    }
+
     @Override
     protected void handleOnDestroy() {
         mainHandler.post(this::destroyRecognizer);
         super.handleOnDestroy();
+    }
+
+    private boolean isSpeechAvailable() {
+        if (SpeechRecognizer.isRecognitionAvailable(getContext())) {
+            return true;
+        }
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        return getContext()
+            .getPackageManager()
+            .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) !=
+        null;
     }
 
     private JSObject permissionStatus() {
@@ -125,15 +182,7 @@ public class AppSpeechRecognitionPlugin extends Plugin {
         return status;
     }
 
-    private void beginListening(PluginCall call, String language) {
-        stopListeningInternal(true, null);
-
-        activeCall = call;
-        lastPartial = "";
-
-        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
-        speechRecognizer.setRecognitionListener(createListener());
-
+    private Intent buildSpeechIntent(String language) {
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(
             RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -142,11 +191,32 @@ public class AppSpeechRecognitionPlugin extends Plugin {
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
         intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, wantPartialResults);
         intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Search by voice");
         intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getContext().getPackageName());
+        return intent;
+    }
+
+    private void beginPopupListening(PluginCall call, String language) {
+        stopListeningInternal(true, null);
+        activeCall = call;
+        lastPartial = "";
+        isListening = true;
+        notifyListening("started");
+        startActivityForResult(call, buildSpeechIntent(language), "speechPopupResult");
+    }
+
+    private void beginInAppListening(PluginCall call, String language) {
+        stopListeningInternal(true, null);
+
+        activeCall = call;
+        lastPartial = "";
+
+        speechRecognizer = SpeechRecognizer.createSpeechRecognizer(getContext());
+        speechRecognizer.setRecognitionListener(createListener());
 
         isListening = true;
         notifyListening("started");
-        speechRecognizer.startListening(intent);
+        speechRecognizer.startListening(buildSpeechIntent(language));
     }
 
     private RecognitionListener createListener() {
