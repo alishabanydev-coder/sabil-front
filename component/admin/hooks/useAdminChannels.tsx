@@ -2,15 +2,18 @@ import type {
   AdminChannelProjectRecord,
   AdminChannelVideoRecord,
 } from "@/types/admin";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ProjectYouTubeAddRun } from "../components/channel/ProjectYouTubeAddOverlay";
 import {
   createChannelVideo,
   deleteChannelVideo,
   fetchChannelProjects,
   fetchChannelVideos,
+  fetchProjectYouTubeAddRun,
   fetchYouTubeVideoDetails,
-  syncProjectVideosFromYouTube,
+  startProjectYouTubeAdd,
   updateChannelVideo,
+  updateProjectVideosFromYouTube,
 } from "../services/projectsApi";
 import {
   notifyAdminError,
@@ -56,7 +59,13 @@ export const useAdminChannels = () => {
   const [youtubeVideoId, setYoutubeVideoId] = useState("");
   const [youtubeChannelId, setYoutubeChannelId] = useState("");
   const [isFetchingYouTube, setIsFetchingYouTube] = useState(false);
-  const [isSyncingProjectVideos, setIsSyncingProjectVideos] = useState(false);
+  const [isUpdatingProjectVideos, setIsUpdatingProjectVideos] = useState(false);
+  const [isStartingProjectAdd, setIsStartingProjectAdd] = useState(false);
+  const [projectAddRun, setProjectAddRun] = useState<ProjectYouTubeAddRun | null>(null);
+  const [projectAddOverlayOpen, setProjectAddOverlayOpen] = useState(false);
+  const projectAddFinishNote = useRef("");
+  const selectedProjectRef = useRef(selectedProject);
+  selectedProjectRef.current = selectedProject;
   const [isEditing, setIsEditing] = useState(false);
   const [season, setSeason] = useState("");
   const [episode, setEpisode] = useState("");
@@ -275,39 +284,68 @@ export const useAdminChannels = () => {
     }
   }, [fetchedPosterPath, videoUrl]);
 
-  const handleSyncProjectVideosFromYouTube = useCallback(async () => {
+  const handleUpdateProjectVideosFromYouTube = useCallback(async () => {
     if (!selectedProject) {
       notifyAdminError("Please select a project first.");
       return;
     }
 
-    setIsSyncingProjectVideos(true);
+    setIsUpdatingProjectVideos(true);
 
     try {
-      const result = await syncProjectVideosFromYouTube(selectedProject);
+      const result = await updateProjectVideosFromYouTube(selectedProject);
       if (!result.ok) {
-        notifyAdminError(
-          result.message || "Failed to sync project videos from YouTube."
-        );
+        notifyAdminError(result.message || "Failed to update videos from YouTube.");
         return;
       }
 
       if (Array.isArray(result.videos)) {
         setVideos(result.videos);
       }
-      notifyAdminSuccess(
-        result.message || "Synced project videos from YouTube."
-      );
+      notifyAdminSuccess(result.message || "Updated videos from YouTube.");
     } catch (error) {
       notifyAdminError(
-        error instanceof Error
-          ? error.message
-          : "Failed to sync project videos from YouTube."
+        error instanceof Error ? error.message : "Failed to update videos from YouTube."
       );
     } finally {
-      setIsSyncingProjectVideos(false);
+      setIsUpdatingProjectVideos(false);
     }
   }, [selectedProject]);
+
+  const handleAddProjectVideosFromYouTube = useCallback(async () => {
+    if (!selectedProject) {
+      notifyAdminError("Please select a project first.");
+      return;
+    }
+
+    setIsStartingProjectAdd(true);
+
+    try {
+      const result = await startProjectYouTubeAdd(selectedProject);
+      if (!result.ok || !result.run) {
+        notifyAdminError(result.message || "Failed to add videos from YouTube.");
+        return;
+      }
+
+      setProjectAddRun(result.run);
+      if (result.run.status === "running" || result.run.status === "preparing") {
+        setProjectAddOverlayOpen(true);
+        return;
+      }
+
+      notifyAdminSuccess(result.run.message || "No new videos found on this channel.");
+    } catch (error) {
+      notifyAdminError(
+        error instanceof Error ? error.message : "Failed to add videos from YouTube."
+      );
+    } finally {
+      setIsStartingProjectAdd(false);
+    }
+  }, [selectedProject]);
+
+  const handleCloseProjectAddOverlay = useCallback(() => {
+    setProjectAddOverlayOpen(false);
+  }, []);
 
   const handleSubmit = useCallback(async () => {
     if (!selectedProject) {
@@ -562,6 +600,67 @@ export const useAdminChannels = () => {
   }, [selectedProject]);
 
   useEffect(() => {
+    setProjectAddOverlayOpen(false);
+    setProjectAddRun(null);
+    projectAddFinishNote.current = "";
+  }, [selectedProject]);
+
+  useEffect(() => {
+    if (!selectedProject || !projectAddRun) {
+      return;
+    }
+    if (projectAddRun.status !== "running" && projectAddRun.status !== "preparing") {
+      return;
+    }
+
+    const projectId = selectedProject;
+    let stopped = false;
+
+    const poll = async () => {
+      const result = await fetchProjectYouTubeAddRun(projectId);
+      if (stopped || selectedProjectRef.current !== projectId || !result.ok || !result.run) {
+        return;
+      }
+
+      setProjectAddRun(result.run);
+      if (result.run.status !== "finished" && result.run.status !== "failed") {
+        return;
+      }
+
+      const noteKey = `${projectId}:${result.run.status}:${result.run.counts.added}:${result.run.counts.failed}:${result.run.message}`;
+      if (projectAddFinishNote.current === noteKey) {
+        return;
+      }
+      projectAddFinishNote.current = noteKey;
+
+      const videosResult = await fetchChannelVideos(projectId);
+      if (selectedProjectRef.current !== projectId) {
+        return;
+      }
+      if (videosResult.ok) {
+        setVideos(videosResult.videos);
+      }
+      if (result.run.status === "failed") {
+        notifyAdminError(result.run.message || "Failed to add videos from YouTube.");
+        return;
+      }
+      if (result.run.message) {
+        notifyAdminSuccess(result.run.message);
+      }
+    };
+
+    const timer = setInterval(() => {
+      void poll();
+    }, 1000);
+    void poll();
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [projectAddRun?.status, selectedProject]);
+
+  useEffect(() => {
     if (!thumbnail) {
       setThumbnailPreviewUrl("");
       return;
@@ -588,7 +687,9 @@ export const useAdminChannels = () => {
     handleSelectProject,
     handleSelectedVideo,
     handleSubmit,
-    handleSyncProjectVideosFromYouTube,
+    handleAddProjectVideosFromYouTube,
+    handleCloseProjectAddOverlay,
+    handleUpdateProjectVideosFromYouTube,
     handleToggleSeason,
     isEditing,
     isEditingVideo,
@@ -596,7 +697,8 @@ export const useAdminChannels = () => {
     isPublished,
     isSubmitDisabled,
     isSubmitting,
-    isSyncingProjectVideos,
+    isStartingProjectAdd,
+    isUpdatingProjectVideos,
     likeCount,
     loading,
     hasFetchedPoster: Boolean(matchedFetchedPosterPath),
@@ -605,6 +707,8 @@ export const useAdminChannels = () => {
     parsedSeason,
     parsedTags,
     previewThumbnail,
+    projectAddOverlayOpen,
+    projectAddRun,
     projects,
     season,
     seasons,

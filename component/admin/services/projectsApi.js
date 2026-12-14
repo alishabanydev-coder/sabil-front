@@ -851,6 +851,134 @@ export async function fetchYouTubeVideoDetails(
   };
 }
 
+function normalizeProjectYouTubeAddRun(run) {
+  const counts = run?.counts || {};
+  const videos = Array.isArray(run?.videos) ? run.videos : [];
+
+  return {
+    status: typeof run?.status === "string" ? run.status : "idle",
+    message: typeof run?.message === "string" ? run.message : "",
+    counts: {
+      total: Number(counts.total) || 0,
+      pending: Number(counts.pending) || 0,
+      waiting: Number(counts.waiting) || 0,
+      downloading: Number(counts.downloading) || 0,
+      added: Number(counts.added) || 0,
+      failed: Number(counts.failed) || 0,
+    },
+    videos: videos.map((video) => ({
+      videoId: typeof video?.videoId === "string" ? video.videoId : "",
+      title: typeof video?.title === "string" ? video.title : "",
+      thumbnailUrl: typeof video?.thumbnailUrl === "string" ? video.thumbnailUrl : "",
+      publishedAt: typeof video?.publishedAt === "string" ? video.publishedAt : null,
+      state: typeof video?.state === "string" ? video.state : "pending",
+      error: typeof video?.error === "string" ? video.error : "",
+    })),
+  };
+}
+
+export async function updateProjectVideosFromYouTube(projectId, { signal } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/channels/projects/${projectId}/videos/update-youtube`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(true),
+      body: JSON.stringify({}),
+      signal,
+    }
+  );
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    handleExpiredAdminSession(response.status);
+
+    return {
+      ok: false,
+      syncedCount: 0,
+      failedCount: 0,
+      videos: [],
+      message: data?.message || "Failed to update videos from YouTube.",
+      status: response.status,
+    };
+  }
+
+  return {
+    ok: true,
+    syncedCount: Number(data?.syncedCount) || 0,
+    failedCount: Number(data?.failedCount) || 0,
+    videos: Array.isArray(data?.videos)
+      ? data.videos.map((video) => ({
+          ...video,
+          thumbnail: normalizeAssetUrl(video.thumbnail),
+          isPublished: video.isPublished !== false,
+        }))
+      : [],
+    message: data?.message || "Updated videos from YouTube.",
+    status: response.status,
+  };
+}
+
+export async function startProjectYouTubeAdd(projectId, { signal } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/channels/projects/${projectId}/videos/add-youtube`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(true),
+      body: JSON.stringify({}),
+      signal,
+    }
+  );
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    handleExpiredAdminSession(response.status);
+
+    return {
+      ok: false,
+      run: null,
+      message: data?.message || "Failed to add videos from YouTube.",
+      status: response.status,
+    };
+  }
+
+  return {
+    ok: true,
+    run: normalizeProjectYouTubeAddRun(data),
+    message: data?.message || "",
+    status: response.status,
+  };
+}
+
+export async function fetchProjectYouTubeAddRun(projectId, { signal } = {}) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/channels/projects/${projectId}/videos/add-youtube`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+      signal,
+    }
+  );
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    handleExpiredAdminSession(response.status);
+
+    return {
+      ok: false,
+      run: null,
+      message: data?.message || "Failed to read the YouTube add progress.",
+      status: response.status,
+    };
+  }
+
+  return {
+    ok: true,
+    run: normalizeProjectYouTubeAddRun(data),
+    message: "",
+    status: response.status,
+  };
+}
+
 export async function syncProjectVideosFromYouTube(
   projectId,
   { overwriteText = false, signal } = {}

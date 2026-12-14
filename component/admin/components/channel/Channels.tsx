@@ -14,6 +14,7 @@ import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import ChannelThumbnailPreviewModal from "./component/ChannelThumbnailPreviewModal";
 import ChannelVideoModal from "./component/ChannelVideoModal";
+import ProjectYouTubeAddOverlay from "./ProjectYouTubeAddOverlay";
 
 const Channels = () => {
   const {
@@ -24,7 +25,9 @@ const Channels = () => {
     episode,
     episodeAlreadyExists,
     errorMsg,
+    handleAddProjectVideosFromYouTube,
     handleClose,
+    handleCloseProjectAddOverlay,
     hasFetchedPoster,
     handleDelete,
     handleFetchFromYouTube,
@@ -32,15 +35,16 @@ const Channels = () => {
     handleSelectProject,
     handleSelectedVideo,
     handleSubmit,
-    handleSyncProjectVideosFromYouTube,
     handleToggleSeason,
+    handleUpdateProjectVideosFromYouTube,
     isEditing,
     isEditingVideo,
     isFetchingYouTube,
     isPublished,
+    isStartingProjectAdd,
     isSubmitDisabled,
     isSubmitting,
-    isSyncingProjectVideos,
+    isUpdatingProjectVideos,
     likeCount,
     loading,
     open,
@@ -48,6 +52,8 @@ const Channels = () => {
     parsedSeason,
     parsedTags,
     previewThumbnail,
+    projectAddOverlayOpen,
+    projectAddRun,
     projects,
     season,
     seasons,
@@ -159,15 +165,34 @@ const Channels = () => {
                 size="small"
                 variant="outlined"
                 color="secondary"
-                disabled={isSyncingProjectVideos}
-                onClick={handleSyncProjectVideosFromYouTube}
+                disabled={
+                  isUpdatingProjectVideos ||
+                  isStartingProjectAdd ||
+                  projectAddRun?.status === "running" ||
+                  projectAddRun?.status === "preparing"
+                }
+                onClick={handleUpdateProjectVideosFromYouTube}
                 startIcon={
-                  isSyncingProjectVideos ? (
+                  isUpdatingProjectVideos ? (
                     <CircularProgress size={14} color="inherit" />
                   ) : undefined
                 }
               >
-                Sync Project Videos from YouTube
+                Update from YouTube
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                color="secondary"
+                disabled={isUpdatingProjectVideos || isStartingProjectAdd}
+                onClick={handleAddProjectVideosFromYouTube}
+                startIcon={
+                  isStartingProjectAdd ? (
+                    <CircularProgress size={14} color="inherit" />
+                  ) : undefined
+                }
+              >
+                {isStartingProjectAdd ? "Waiting for YouTube" : "Add from YouTube"}
               </Button>
             </Stack>
           ) : null}
@@ -400,6 +425,12 @@ const Channels = () => {
               </Stack>
             )}
           </Stack>
+          {projectAddOverlayOpen && projectAddRun ? (
+            <ProjectYouTubeAddOverlay
+              run={projectAddRun}
+              onClose={handleCloseProjectAddOverlay}
+            />
+          ) : null}
         </Stack>
       </Stack>
 
