@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Stack, Typography } from "@mui/material";
+import { alpha, Button, Divider, Stack, Typography } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 
 export type ProjectYouTubeAddState =
   | "pending"
@@ -40,6 +41,13 @@ const STATE_LABEL: Record<string, string> = {
   failed: "Failed",
 };
 
+const STATE_COLOR: Record<string, string> = {
+  pending: "secondary",
+  waiting: "info",
+  added: "success",
+  failed: "error",
+};
+
 function formatPublished(value: string | null) {
   if (!value) {
     return "";
@@ -58,7 +66,10 @@ type ProjectYouTubeAddOverlayProps = {
   onClose: () => void;
 };
 
-const ProjectYouTubeAddOverlay = ({ run, onClose }: ProjectYouTubeAddOverlayProps) => {
+const ProjectYouTubeAddOverlay = ({
+  run,
+  onClose,
+}: ProjectYouTubeAddOverlayProps) => {
   const { counts } = run;
 
   return (
@@ -69,28 +80,49 @@ const ProjectYouTubeAddOverlay = ({ run, onClose }: ProjectYouTubeAddOverlayProp
         zIndex: 3,
         borderRadius: 2,
         overflow: "hidden",
-        bgcolor: "rgba(8, 10, 16, 0.72)",
+        bgcolor: "rgba(8, 10, 16, 0.2)",
         backdropFilter: "blur(8px)",
         p: 2,
-        gap: 1.5,
+        pb: 0,
       }}
     >
-      <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-        <Typography sx={{ fontWeight: 700 }}>Add from YouTube</Typography>
-        <Button size="small" color="inherit" onClick={onClose}>
-          Close
-        </Button>
+      <Stack sx={{ gap: 1.5 }}>
+        <Stack
+          direction="row"
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          <Typography sx={{ fontWeight: 700 }}>Add from YouTube</Typography>
+          <Button
+            size="small"
+            color="error"
+            onClick={onClose}
+            startIcon={<CloseIcon />}
+            sx={{
+              px: 1.2,
+              backgroundColor: (theme) => alpha(theme.palette.error.main, 0.12),
+            }}
+          >
+            Close
+          </Button>
+        </Stack>
+
+        <Typography variant="body2" color="text.secondary">
+          {`${counts.total} to add · ${counts.pending} pending · ${counts.waiting} waiting for YouTube · ${counts.downloading} downloading · ${counts.added} added · ${counts.failed} failed`}
+        </Typography>
+
+        {run.message ? (
+          <Typography variant="body2">{run.message}</Typography>
+        ) : null}
+        <Divider sx={{ borderColor: "primary.main" }} />
       </Stack>
 
-      <Typography variant="body2" color="text.secondary">
-        {`${counts.total} to add · ${counts.pending} pending · ${counts.waiting} waiting for YouTube · ${counts.downloading} downloading · ${counts.added} added · ${counts.failed} failed`}
-      </Typography>
-
-      {run.message ? (
-        <Typography variant="body2">{run.message}</Typography>
-      ) : null}
-
-      <Stack sx={{ gap: 1, overflow: "auto", flex: 1, minHeight: 0, pr: 0.5 }}>
+      <Stack
+        sx={{ gap: 1, overflow: "auto", flex: 1, minHeight: 0, pr: 0.5, py: 1 }}
+      >
         {run.videos.map((video) => {
           const published = formatPublished(video.publishedAt);
           const stateLabel = STATE_LABEL[video.state] || video.state;
@@ -99,12 +131,19 @@ const ProjectYouTubeAddOverlay = ({ run, onClose }: ProjectYouTubeAddOverlayProp
             <Stack
               key={video.videoId}
               direction="row"
-              sx={{ gap: 1.5, alignItems: "center" }}
+              sx={{
+                gap: 1.5,
+                alignItems: "center",
+                bgcolor: "rgba(255,255,255,0.65)",
+                boxShadow: 2,
+                p: 0.8,
+                borderRadius: 3,
+              }}
             >
               {video.thumbnailUrl ? (
                 <img
                   src={video.thumbnailUrl}
-                  alt=""
+                  alt={video.title}
                   style={{
                     width: 96,
                     height: 54,
@@ -125,17 +164,22 @@ const ProjectYouTubeAddOverlay = ({ run, onClose }: ProjectYouTubeAddOverlayProp
                 />
               )}
               <Stack sx={{ minWidth: 0, flex: 1 }}>
-                <Typography variant="body2" noWrap>
+                <Typography noWrap sx={{ fontWeight: 700 }}>
                   {video.title || video.videoId}
                 </Typography>
                 <Typography
                   variant="caption"
-                  color={video.state === "failed" ? "error" : "text.secondary"}
+                  color={STATE_COLOR[video.state] || "text.secondary"}
+                  sx={{ fontWeight: 600 }}
                 >
                   {published ? `${published} · ${stateLabel}` : stateLabel}
                 </Typography>
                 {video.error ? (
-                  <Typography variant="caption" color="error">
+                  <Typography
+                    variant="caption"
+                    color="error"
+                    sx={{ fontWeight: 600 }}
+                  >
                     {video.error}
                   </Typography>
                 ) : null}

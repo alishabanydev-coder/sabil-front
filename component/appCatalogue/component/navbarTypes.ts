@@ -20,6 +20,8 @@ export type VideoData = {
   viewCount?: number;
   commentCount?: number;
   appViewCount?: number;
+  youtubePublishedAt?: number;
+  youtubeListOrder?: number;
 };
 
 export type NavbarProps = {

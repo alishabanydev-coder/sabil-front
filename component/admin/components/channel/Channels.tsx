@@ -15,6 +15,18 @@ import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import ChannelThumbnailPreviewModal from "./component/ChannelThumbnailPreviewModal";
 import ChannelVideoModal from "./component/ChannelVideoModal";
 import ProjectYouTubeAddOverlay from "./ProjectYouTubeAddOverlay";
+import UpdateIcon from "@mui/icons-material/Update";
+import AddIcon from "@mui/icons-material/Add";
+
+const controlBtn = {
+  // width: 200,
+  zIndex: 200,
+  boxShadow: (theme) => `0px 2px 12px 1px ${theme.palette.primary.main}`,
+  "&:disabled": {
+    backgroundColor: "grey.500",
+    color: "white",
+  },
+};
 
 const Channels = () => {
   const {
@@ -149,53 +161,6 @@ const Channels = () => {
               )}
             </Stack>
           </Stack>
-
-          {selectedProject ? (
-            <Stack
-              direction="row"
-              sx={{
-                gap: 1.5,
-                flexWrap: "wrap",
-                alignItems: "center",
-                justifyContent: "space-between",
-                px: 1,
-              }}
-            >
-              <Button
-                size="small"
-                variant="outlined"
-                color="secondary"
-                disabled={
-                  isUpdatingProjectVideos ||
-                  isStartingProjectAdd ||
-                  projectAddRun?.status === "running" ||
-                  projectAddRun?.status === "preparing"
-                }
-                onClick={handleUpdateProjectVideosFromYouTube}
-                startIcon={
-                  isUpdatingProjectVideos ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : undefined
-                }
-              >
-                Update from YouTube
-              </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                color="secondary"
-                disabled={isUpdatingProjectVideos || isStartingProjectAdd}
-                onClick={handleAddProjectVideosFromYouTube}
-                startIcon={
-                  isStartingProjectAdd ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : undefined
-                }
-              >
-                {isStartingProjectAdd ? "Waiting for YouTube" : "Add from YouTube"}
-              </Button>
-            </Stack>
-          ) : null}
         </Stack>
 
         <Stack
@@ -218,23 +183,70 @@ const Channels = () => {
               alignItems: "center",
             }}
           >
-            <Button
-              variant="contained"
-              color="primary"
-              disabled={selectedProject === null}
-              onClick={handleOpen}
+            <Stack
+              direction="row"
               sx={{
-                width: 200,
-                boxShadow: (theme) =>
-                  `0px 2px 12px 1px ${theme.palette.primary.main}`,
-                "&:disabled": {
-                  backgroundColor: "grey.500",
-                  color: "white",
-                },
+                gap: 1.5,
+                flexWrap: "wrap",
+                alignItems: "center",
+                px: 1,
               }}
             >
-              Add Video +
-            </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                disabled={
+                  selectedProject === null ||
+                  isUpdatingProjectVideos ||
+                  isStartingProjectAdd ||
+                  projectAddRun?.status === "running" ||
+                  projectAddRun?.status === "preparing"
+                }
+                onClick={handleUpdateProjectVideosFromYouTube}
+                startIcon={
+                  isUpdatingProjectVideos ? (
+                    <CircularProgress size={14} color="inherit" />
+                  ) : (
+                    <UpdateIcon />
+                  )
+                }
+                sx={controlBtn}
+              >
+                Update from YouTube
+              </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                disabled={selectedProject === null}
+                onClick={handleOpen}
+                startIcon={<AddIcon />}
+                sx={controlBtn}
+              >
+                Add Video
+              </Button>
+              <Button
+                variant="contained"
+                color="primary"
+                disabled={
+                  selectedProject === null ||
+                  isUpdatingProjectVideos ||
+                  isStartingProjectAdd
+                }
+                onClick={handleAddProjectVideosFromYouTube}
+                startIcon={
+                  isStartingProjectAdd ? (
+                    <CircularProgress size={14} color="inherit" />
+                  ) : (
+                    <AddIcon />
+                  )
+                }
+                sx={controlBtn}
+              >
+                {isStartingProjectAdd
+                  ? "Waiting for YouTube"
+                  : "Add from YouTube"}
+              </Button>
+            </Stack>
 
             {!selectedProject ? (
               <Typography color="text.secondary" variant="body2">

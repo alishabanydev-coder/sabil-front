@@ -22,28 +22,27 @@ const cardEnter = keyframes`
 
 export type CatalogueSort = "latest" | "popular" | "oldest";
 
-function videoRecency(video: VideoData, index: number) {
-  const dated = video as VideoData & {
-    createdAt?: string;
-    publishedAt?: string;
-  };
-  const parsed = Date.parse(dated.publishedAt || dated.createdAt || "");
-  if (Number.isFinite(parsed)) {
-    return parsed;
+function youTubeSortValue(video: VideoData, useListOrder: boolean) {
+  if (useListOrder) {
+    const order = Number(video.youtubeListOrder) || 0;
+    if (order > 0) {
+      return order;
+    }
   }
 
-  if (/^[a-f\d]{24}$/i.test(video._id)) {
-    return Number.parseInt(video._id.slice(0, 8), 16);
-  }
-
-  return -index;
+  const time = Number(video.youtubePublishedAt) || 0;
+  return time > 0 ? time : 0;
 }
 
 function videoPopularity(video: VideoData) {
   return (Number(video.viewCount) || 0) + (Number(video.appViewCount) || 0);
 }
 
-function sortCatalogueVideos(videos: VideoData[], sort: CatalogueSort) {
+function sortCatalogueVideos(
+  videos: VideoData[],
+  sort: CatalogueSort,
+  useListOrder: boolean
+) {
   return videos
     .map((video, index) => ({ video, index }))
     .sort((left, right) => {
@@ -55,14 +54,25 @@ function sortCatalogueVideos(videos: VideoData[], sort: CatalogueSort) {
         }
       }
 
-      const byTime =
-        videoRecency(right.video, right.index) -
-        videoRecency(left.video, left.index);
-      if (sort === "oldest") {
-        return -byTime || left.index - right.index;
+      const leftValue = youTubeSortValue(left.video, useListOrder);
+      const rightValue = youTubeSortValue(right.video, useListOrder);
+      if (leftValue === 0 && rightValue === 0) {
+        const originalOrder = left.index - right.index;
+        return sort === "oldest" ? -originalOrder : originalOrder;
+      }
+      if (leftValue === 0) {
+        return 1;
+      }
+      if (rightValue === 0) {
+        return -1;
       }
 
-      return byTime || left.index - right.index;
+      const newestFirst = rightValue - leftValue;
+      if (sort === "oldest") {
+        return -newestFirst || left.index - right.index;
+      }
+
+      return newestFirst || left.index - right.index;
     })
     .map((item) => item.video);
 }
@@ -80,7 +90,7 @@ export default function AppCataloguePage({
   const isHome = selectedNav === "home";
   const [sort, setSort] = useState<CatalogueSort>("latest");
   const displayedVideos = useMemo(
-    () => (isHome ? sortCatalogueVideos(selectedVideos, sort) : selectedVideos),
+    () => sortCatalogueVideos(selectedVideos, sort, !isHome),
     [isHome, selectedVideos, sort]
   );
 

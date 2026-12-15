@@ -276,7 +276,7 @@ export default function ChannelFeaturedRail({
                   src={video.thumbnail}
                   alt={video.title}
                   fill
-                  sizes="210px"
+                  sizes="480px"
                   style={{ objectFit: "cover", scale: "1.03" }}
                 />
               </Box>

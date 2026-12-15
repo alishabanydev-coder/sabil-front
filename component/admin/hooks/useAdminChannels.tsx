@@ -16,6 +16,7 @@ import {
   updateProjectVideosFromYouTube,
 } from "../services/projectsApi";
 import {
+  notifyAdmin,
   notifyAdminError,
   notifyAdminSuccess,
 } from "../snackbar/notifyAdmin";
@@ -640,13 +641,19 @@ export const useAdminChannels = () => {
       if (videosResult.ok) {
         setVideos(videosResult.videos);
       }
-      if (result.run.status === "failed") {
+
+      const succeeded = result.run.counts.added;
+      const failed = result.run.counts.failed;
+      const summary = `YouTube add finished. ${succeeded} succeeded, ${failed} failed.`;
+      if (result.run.status === "failed" && succeeded === 0 && failed === 0) {
         notifyAdminError(result.run.message || "Failed to add videos from YouTube.");
         return;
       }
-      if (result.run.message) {
-        notifyAdminSuccess(result.run.message);
+      if (failed > 0) {
+        notifyAdmin(summary, "warning");
+        return;
       }
+      notifyAdminSuccess(summary);
     };
 
     const timer = setInterval(() => {
