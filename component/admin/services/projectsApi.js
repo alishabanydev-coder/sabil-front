@@ -181,6 +181,41 @@ export async function fetchChannelProjects({ signal } = {}) {
   };
 }
 
+export async function setChannelProjectYouTubeAutoSync(
+  projectId,
+  youtubeAutoSync,
+  { signal } = {}
+) {
+  const response = await fetch(
+    `${API_BASE}/api/admin/channels/projects/${projectId}/youtube-auto-sync`,
+    {
+      method: "PATCH",
+      headers: getAuthHeaders(true),
+      body: JSON.stringify({ youtubeAutoSync: Boolean(youtubeAutoSync) }),
+      signal,
+    }
+  );
+  const data = await readJson(response);
+
+  if (!response.ok) {
+    handleExpiredAdminSession(response.status);
+
+    return {
+      ok: false,
+      project: null,
+      message: data?.message || "Failed to update YouTube auto sync.",
+      status: response.status,
+    };
+  }
+
+  return {
+    ok: true,
+    project: data?.project ? normalizeProjectRecord(data.project) : null,
+    message: "",
+    status: response.status,
+  };
+}
+
 export async function fetchChannelVideos(projectId, { signal } = {}) {
   const response = await fetch(
     `${API_BASE}/api/admin/channels/projects/${projectId}/videos`,

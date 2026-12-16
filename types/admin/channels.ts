@@ -3,6 +3,7 @@ export type AdminChannelProjectRecord = {
   id: string;
   name: string;
   thumbnail: string;
+  youtubeAutoSync?: boolean;
 };
 
 export type AdminChannelVideoRecord = {

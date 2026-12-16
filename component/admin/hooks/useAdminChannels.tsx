@@ -1,6 +1,7 @@
 import type {
   AdminChannelProjectRecord,
   AdminChannelVideoRecord,
+  ConnectedYouTubeChannelRecord,
 } from "@/types/admin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectYouTubeAddRun } from "../components/channel/ProjectYouTubeAddOverlay";
@@ -9,9 +10,12 @@ import {
   deleteChannelVideo,
   fetchChannelProjects,
   fetchChannelVideos,
+  fetchConnectedYouTubeChannels,
   fetchProjectYouTubeAddRun,
   fetchYouTubeVideoDetails,
+  setChannelProjectYouTubeAutoSync,
   startProjectYouTubeAdd,
+  startYouTubeOAuth,
   updateChannelVideo,
   updateProjectVideosFromYouTube,
 } from "../services/projectsApi";
@@ -85,6 +89,17 @@ export const useAdminChannels = () => {
   const [fetchedPosterUrl, setFetchedPosterUrl] = useState("");
   const [fetchedPosterSourceUrl, setFetchedPosterSourceUrl] = useState("");
   const [isPublished, setIsPublished] = useState(true);
+  const [isSavingYouTubeAutoSync, setIsSavingYouTubeAutoSync] = useState(false);
+  const [connectedYouTubeChannels, setConnectedYouTubeChannels] = useState<
+    ConnectedYouTubeChannelRecord[]
+  >([]);
+  const [isConnectingYouTube, setIsConnectingYouTube] = useState(false);
+
+  const selectedProjectRecord = useMemo(
+    () => projects.find((project) => project._id === selectedProject) || null,
+    [projects, selectedProject]
+  );
+  const youtubeAutoSync = Boolean(selectedProjectRecord?.youtubeAutoSync);
 
   const parsedTags = useMemo(() => normalizeTagList(tagsInput), [tagsInput]);
 
@@ -100,6 +115,47 @@ export const useAdminChannels = () => {
       }, {}),
     [videos]
   );
+
+  const projectYouTubeChannelId = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    videos.forEach((video) => {
+      const channelId =
+        typeof video.youtubeChannelId === "string"
+          ? video.youtubeChannelId.trim()
+          : "";
+      if (!channelId) {
+        return;
+      }
+      counts.set(channelId, (counts.get(channelId) || 0) + 1);
+    });
+
+    let chosen = "";
+    let highestCount = 0;
+    counts.forEach((count, channelId) => {
+      if (count > highestCount) {
+        chosen = channelId;
+        highestCount = count;
+      }
+    });
+
+    return chosen;
+  }, [videos]);
+
+  const isProjectYouTubeConnected = useMemo(() => {
+    if (!selectedProject) {
+      return false;
+    }
+
+    // Empty project: treat as connected once any Brand Account is linked.
+    if (!projectYouTubeChannelId) {
+      return connectedYouTubeChannels.length > 0;
+    }
+
+    return connectedYouTubeChannels.some(
+      (channel) => channel.youtubeChannelId === projectYouTubeChannelId
+    );
+  }, [connectedYouTubeChannels, projectYouTubeChannelId, selectedProject]);
 
   const seasons = useMemo(
     () =>
@@ -284,6 +340,63 @@ export const useAdminChannels = () => {
       setIsFetchingYouTube(false);
     }
   }, [fetchedPosterPath, videoUrl]);
+
+  const handleToggleYouTubeAutoSync = useCallback(
+    async (enabled: boolean) => {
+      if (!selectedProject) {
+        notifyAdminError("Please select a project first.");
+        return;
+      }
+
+      setIsSavingYouTubeAutoSync(true);
+      const previousProjects = projects;
+
+      setProjects((current) =>
+        current.map((project) =>
+          project._id === selectedProject
+            ? { ...project, youtubeAutoSync: enabled }
+            : project
+        )
+      );
+
+      try {
+        const result = await setChannelProjectYouTubeAutoSync(
+          selectedProject,
+          enabled
+        );
+        if (!result.ok || !result.project) {
+          setProjects(previousProjects);
+          notifyAdminError(
+            result.message || "Failed to update YouTube auto sync."
+          );
+          return;
+        }
+
+        setProjects((current) =>
+          current.map((project) =>
+            project._id === selectedProject
+              ? { ...project, ...result.project, youtubeAutoSync: enabled }
+              : project
+          )
+        );
+        notifyAdminSuccess(
+          enabled
+            ? "Daily YouTube auto add/update enabled for this project."
+            : "Daily YouTube auto add/update disabled for this project."
+        );
+      } catch (error) {
+        setProjects(previousProjects);
+        notifyAdminError(
+          error instanceof Error
+            ? error.message
+            : "Failed to update YouTube auto sync."
+        );
+      } finally {
+        setIsSavingYouTubeAutoSync(false);
+      }
+    },
+    [projects, selectedProject]
+  );
 
   const handleUpdateProjectVideosFromYouTube = useCallback(async () => {
     if (!selectedProject) {
@@ -505,6 +618,84 @@ export const useAdminChannels = () => {
     );
   }, []);
 
+  const loadConnectedYouTubeChannels = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const result = await fetchConnectedYouTubeChannels({ signal });
+      if (signal?.aborted) {
+        return;
+      }
+      if (!result.ok) {
+        return;
+      }
+      setConnectedYouTubeChannels(
+        Array.isArray(result.channels) ? result.channels : []
+      );
+    } catch {
+      if (signal?.aborted) {
+        return;
+      }
+    }
+  }, []);
+
+  const handleConnectYouTube = useCallback(async () => {
+    setIsConnectingYouTube(true);
+    try {
+      const result = await startYouTubeOAuth();
+      if (!result.ok || !result.authUrl) {
+        notifyAdminError(result.message || "Failed to start YouTube OAuth.");
+        setIsConnectingYouTube(false);
+        return;
+      }
+
+      const popup = window.open(
+        result.authUrl,
+        "youtube_oauth",
+        "width=560,height=680,menubar=no,toolbar=no"
+      );
+
+      if (!popup) {
+        notifyAdminError("Popup was blocked. Please allow popups for this site.");
+        setIsConnectingYouTube(false);
+        return;
+      }
+
+      const pollTimer = window.setInterval(() => {
+        if (popup.closed) {
+          window.clearInterval(pollTimer);
+          setIsConnectingYouTube(false);
+          void loadConnectedYouTubeChannels();
+        }
+      }, 1000);
+    } catch (error) {
+      setIsConnectingYouTube(false);
+      notifyAdminError(
+        error instanceof Error
+          ? error.message
+          : "Failed to start YouTube connection."
+      );
+    }
+  }, [loadConnectedYouTubeChannels]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data;
+      if (!data || data.type !== "YOUTUBE_OAUTH_RESULT") {
+        return;
+      }
+
+      if (data.ok) {
+        notifyAdminSuccess(data.message || "YouTube channel connected.");
+        void loadConnectedYouTubeChannels();
+      } else {
+        notifyAdminError(data.message || "YouTube connection failed.");
+      }
+      setIsConnectingYouTube(false);
+    };
+
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [loadConnectedYouTubeChannels]);
+
   useEffect(() => {
     const controller = new AbortController();
 
@@ -544,9 +735,10 @@ export const useAdminChannels = () => {
     }
 
     loadProjects();
+    void loadConnectedYouTubeChannels(controller.signal);
 
     return () => controller.abort("Channels tab unmounted");
-  }, []);
+  }, [loadConnectedYouTubeChannels]);
 
   useEffect(() => {
     if (!selectedProject) {
@@ -696,12 +888,17 @@ export const useAdminChannels = () => {
     handleSubmit,
     handleAddProjectVideosFromYouTube,
     handleCloseProjectAddOverlay,
+    handleConnectYouTube,
+    handleToggleYouTubeAutoSync,
     handleUpdateProjectVideosFromYouTube,
     handleToggleSeason,
+    isConnectingYouTube,
     isEditing,
     isEditingVideo,
     isFetchingYouTube,
+    isProjectYouTubeConnected,
     isPublished,
+    isSavingYouTubeAutoSync,
     isSubmitDisabled,
     isSubmitting,
     isStartingProjectAdd,
@@ -740,5 +937,6 @@ export const useAdminChannels = () => {
     videosErrorMsg,
     videosLoading,
     viewCount,
+    youtubeAutoSync,
   };
 };

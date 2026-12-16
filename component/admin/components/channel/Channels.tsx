@@ -2,8 +2,10 @@
 
 import {
   Button,
+  Checkbox,
   CircularProgress,
   Divider,
+  FormControlLabel,
   IconButton,
   Stack,
   Typography,
@@ -48,11 +50,16 @@ const Channels = () => {
     handleSelectedVideo,
     handleSubmit,
     handleToggleSeason,
+    handleToggleYouTubeAutoSync,
+    handleConnectYouTube,
     handleUpdateProjectVideosFromYouTube,
+    isConnectingYouTube,
     isEditing,
     isEditingVideo,
     isFetchingYouTube,
+    isProjectYouTubeConnected,
     isPublished,
+    isSavingYouTubeAutoSync,
     isStartingProjectAdd,
     isSubmitDisabled,
     isSubmitting,
@@ -90,6 +97,7 @@ const Channels = () => {
     videosErrorMsg,
     videosLoading,
     viewCount,
+    youtubeAutoSync,
   } = useAdminChannels();
 
   return (
@@ -189,31 +197,96 @@ const Channels = () => {
                 gap: 1.5,
                 flexWrap: "wrap",
                 alignItems: "center",
+                bgcolor: "background.paper",
+                border: (theme) => `2px solid ${theme.palette.primary.main}`,
+                borderRadius: 2,
+                py: 0.5,
                 px: 1,
               }}
             >
-              <Button
-                variant="contained"
-                color="primary"
-                disabled={
-                  selectedProject === null ||
-                  isUpdatingProjectVideos ||
-                  isStartingProjectAdd ||
-                  projectAddRun?.status === "running" ||
-                  projectAddRun?.status === "preparing"
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={youtubeAutoSync}
+                    disabled={
+                      selectedProject === null || isSavingYouTubeAutoSync
+                    }
+                    onChange={(event) => {
+                      void handleToggleYouTubeAutoSync(event.target.checked);
+                    }}
+                  />
                 }
-                onClick={handleUpdateProjectVideosFromYouTube}
-                startIcon={
-                  isUpdatingProjectVideos ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : (
-                    <UpdateIcon />
-                  )
-                }
-                sx={controlBtn}
-              >
-                Update from YouTube
-              </Button>
+                label="Auto Add / Update videos"
+              />
+
+              <Divider orientation="vertical" flexItem />
+
+              {selectedProject && !isProjectYouTubeConnected ? (
+                <Button
+                  variant="contained"
+                  color="primary"
+                  disabled={isConnectingYouTube}
+                  onClick={() => void handleConnectYouTube()}
+                  startIcon={
+                    isConnectingYouTube ? (
+                      <CircularProgress size={14} color="inherit" />
+                    ) : null
+                  }
+                  sx={controlBtn}
+                >
+                  {isConnectingYouTube
+                    ? "Connecting..."
+                    : "Connect to YouTube"}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    disabled={
+                      selectedProject === null ||
+                      isUpdatingProjectVideos ||
+                      isStartingProjectAdd ||
+                      projectAddRun?.status === "running" ||
+                      projectAddRun?.status === "preparing"
+                    }
+                    onClick={handleUpdateProjectVideosFromYouTube}
+                    startIcon={
+                      isUpdatingProjectVideos ? (
+                        <CircularProgress size={14} color="inherit" />
+                      ) : (
+                        <UpdateIcon />
+                      )
+                    }
+                    sx={controlBtn}
+                  >
+                    Update from YouTube
+                  </Button>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    disabled={
+                      selectedProject === null ||
+                      isUpdatingProjectVideos ||
+                      isStartingProjectAdd
+                    }
+                    onClick={handleAddProjectVideosFromYouTube}
+                    startIcon={
+                      isStartingProjectAdd ? (
+                        <CircularProgress size={14} color="inherit" />
+                      ) : (
+                        <AddIcon />
+                      )
+                    }
+                    sx={controlBtn}
+                  >
+                    {isStartingProjectAdd
+                      ? "Waiting for YouTube"
+                      : "Add from YouTube"}
+                  </Button>
+                </>
+              )}
+
               <Button
                 variant="contained"
                 color="primary"
@@ -223,28 +296,6 @@ const Channels = () => {
                 sx={controlBtn}
               >
                 Add Video
-              </Button>
-              <Button
-                variant="contained"
-                color="primary"
-                disabled={
-                  selectedProject === null ||
-                  isUpdatingProjectVideos ||
-                  isStartingProjectAdd
-                }
-                onClick={handleAddProjectVideosFromYouTube}
-                startIcon={
-                  isStartingProjectAdd ? (
-                    <CircularProgress size={14} color="inherit" />
-                  ) : (
-                    <AddIcon />
-                  )
-                }
-                sx={controlBtn}
-              >
-                {isStartingProjectAdd
-                  ? "Waiting for YouTube"
-                  : "Add from YouTube"}
               </Button>
             </Stack>
 
