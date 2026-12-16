@@ -95,6 +95,12 @@ capacitor-cordova-android-plugins
 # Copied web assets
 app/src/main/assets/public
 
+# Optional local Vosk model for offline/dev APKs (NOT needed for normal builds —
+# production downloads the model on first mic use).
+app/src/main/assets/model-en-in/
+app/src/main/assets/model-en-in.zip
+app/src/main/assets/_vosk_extract/
+
 # Generated Config files
 app/src/main/assets/capacitor.config.json
 app/src/main/assets/capacitor.plugins.json

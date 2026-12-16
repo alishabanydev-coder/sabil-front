@@ -1,15 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import {
   Button,
-  Checkbox,
   CircularProgress,
   Divider,
-  FormControlLabel,
   IconButton,
+  List,
+  ListItemButton,
+  ListItemText,
+  Menu,
+  MenuItem,
   Stack,
   Typography,
+  alpha,
 } from "@mui/material";
+import type { YouTubeAutoSyncMode } from "@/types/admin";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAdminChannels } from "../../hooks/useAdminChannels";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
@@ -19,6 +25,16 @@ import ChannelVideoModal from "./component/ChannelVideoModal";
 import ProjectYouTubeAddOverlay from "./ProjectYouTubeAddOverlay";
 import UpdateIcon from "@mui/icons-material/Update";
 import AddIcon from "@mui/icons-material/Add";
+
+const YOUTUBE_AUTO_SYNC_OPTIONS: {
+  mode: YouTubeAutoSyncMode;
+  label: string;
+}[] = [
+  { mode: "off", label: "Off" },
+  { mode: "add", label: "Auto add videos" },
+  { mode: "update", label: "Auto update videos" },
+  { mode: "both", label: "Auto add / update videos" },
+];
 
 const controlBtn = {
   // width: 200,
@@ -50,7 +66,7 @@ const Channels = () => {
     handleSelectedVideo,
     handleSubmit,
     handleToggleSeason,
-    handleToggleYouTubeAutoSync,
+    handleSetYouTubeAutoSyncMode,
     handleConnectYouTube,
     handleUpdateProjectVideosFromYouTube,
     isConnectingYouTube,
@@ -97,8 +113,15 @@ const Channels = () => {
     videosErrorMsg,
     videosLoading,
     viewCount,
-    youtubeAutoSync,
+    youtubeAutoSyncMode,
   } = useAdminChannels();
+  const [youtubeAutoSyncAnchor, setYoutubeAutoSyncAnchor] =
+    useState<null | HTMLElement>(null);
+  const youtubeAutoSyncMenuOpen = Boolean(youtubeAutoSyncAnchor);
+  const youtubeAutoSyncLabel =
+    YOUTUBE_AUTO_SYNC_OPTIONS.find(
+      (option) => option.mode === youtubeAutoSyncMode
+    )?.label || "Off";
 
   return (
     <>
@@ -204,20 +227,75 @@ const Channels = () => {
                 px: 1,
               }}
             >
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={youtubeAutoSync}
-                    disabled={
-                      selectedProject === null || isSavingYouTubeAutoSync
+              <List
+                component="nav"
+                aria-label="YouTube auto sync"
+                sx={{
+                  p: 0,
+                  bgcolor: "transparent",
+                  border: (theme) =>
+                    `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
+                  borderRadius: 2,
+                }}
+              >
+                <ListItemButton
+                  id="youtube-auto-sync-button"
+                  aria-haspopup="listbox"
+                  aria-controls="youtube-auto-sync-menu"
+                  aria-expanded={youtubeAutoSyncMenuOpen}
+                  disabled={selectedProject === null || isSavingYouTubeAutoSync}
+                  onClick={(event) => {
+                    setYoutubeAutoSyncAnchor(event.currentTarget);
+                  }}
+                  sx={{ borderRadius: 1, py: 0.25, px: 1, minHeight: 0 }}
+                >
+                  <ListItemText
+                    primary="YouTube auto sync"
+                    secondary={
+                      isSavingYouTubeAutoSync
+                        ? "Saving..."
+                        : youtubeAutoSyncLabel
                     }
-                    onChange={(event) => {
-                      void handleToggleYouTubeAutoSync(event.target.checked);
+                    slotProps={{
+                      primary: { variant: "caption", sx: { lineHeight: 1.2 } },
+                      secondary: {
+                        variant: "body2",
+                        sx: {
+                          fontWeight: 600,
+                          lineHeight: 1.2,
+                          color: "primary.main",
+                        },
+                      },
                     }}
                   />
-                }
-                label="Auto Add / Update videos"
-              />
+                  <KeyboardArrowDownIcon color="secondary" />
+                </ListItemButton>
+              </List>
+              <Menu
+                id="youtube-auto-sync-menu"
+                anchorEl={youtubeAutoSyncAnchor}
+                open={youtubeAutoSyncMenuOpen}
+                onClose={() => setYoutubeAutoSyncAnchor(null)}
+                slotProps={{
+                  list: {
+                    "aria-labelledby": "youtube-auto-sync-button",
+                    role: "listbox",
+                  },
+                }}
+              >
+                {YOUTUBE_AUTO_SYNC_OPTIONS.map((option) => (
+                  <MenuItem
+                    key={option.mode}
+                    selected={option.mode === youtubeAutoSyncMode}
+                    onClick={() => {
+                      setYoutubeAutoSyncAnchor(null);
+                      void handleSetYouTubeAutoSyncMode(option.mode);
+                    }}
+                  >
+                    {option.label}
+                  </MenuItem>
+                ))}
+              </Menu>
 
               <Divider orientation="vertical" flexItem />
 
@@ -234,9 +312,7 @@ const Channels = () => {
                   }
                   sx={controlBtn}
                 >
-                  {isConnectingYouTube
-                    ? "Connecting..."
-                    : "Connect to YouTube"}
+                  {isConnectingYouTube ? "Connecting..." : "Connect to YouTube"}
                 </Button>
               ) : (
                 <>

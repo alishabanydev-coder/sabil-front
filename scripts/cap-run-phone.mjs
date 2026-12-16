@@ -1,4 +1,5 @@
 import { execSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -21,6 +22,16 @@ const adb = path.join(
   androidHome,
   "platform-tools",
   os.platform() === "win32" ? "adb.exe" : "adb"
+);
+
+const apkPath = path.join(
+  "android",
+  "app",
+  "build",
+  "outputs",
+  "apk",
+  "debug",
+  "app-debug.apk"
 );
 
 function getPhoneTarget() {
@@ -52,6 +63,9 @@ function ensureReverse() {
   }
 }
 
+// Model is downloaded on-device on first mic use (keeps APK small).
+// Optional offline/dev bundling: npm run vosk:model
+
 execSync("node scripts/cap-sync-phone.mjs", {
   stdio: "inherit",
   env: process.env,
@@ -66,18 +80,44 @@ if (!target) {
 
 ensureReverse();
 
-console.log(`Installing on ${target}`);
-// Do not pass --forwardPorts. native-run deletes that adb reverse when this
-// command exits, which drops the tunnel and the phone shows offline.html.
-execSync(`npx cap run android --no-sync --target ${target}`, {
+console.log(`Building debug APK for ${target}`);
+// Avoid `npx cap run` deploy on Realme/OPPO: it can report success while the
+// package lands on system_clone (user 10) and never appears on the Owner home screen.
+execSync(
+  process.platform === "win32"
+    ? "android\\gradlew.bat -p android assembleDebug"
+    : "./android/gradlew -p android assembleDebug",
+  { stdio: "inherit", env: process.env }
+);
+
+if (!existsSync(apkPath)) {
+  throw new Error(`Debug APK not found at ${apkPath}`);
+}
+
+console.log("Installing on Owner profile (user 0)…");
+execSync(`"${adb}" install -r -g --user 0 "${apkPath}"`, {
   stdio: "inherit",
   env: process.env,
 });
 
-// The app is already open here. Install can still drop adb reverse on the
-// way out, which cuts off a session that just booted. Put the tunnel back
-// and leave that process running.
+const installed = execSync(
+  `"${adb}" shell pm path --user 0 com.sabeelkids.app`,
+  { encoding: "utf8", env: process.env }
+).trim();
+if (!installed) {
+  throw new Error(
+    "APK install reported success but com.sabeelkids.app is missing on user 0."
+  );
+}
+console.log(installed);
+
+console.log("Launching Sabeel Kids…");
+execSync(
+  `"${adb}" shell am start --user 0 -n com.sabeelkids.app/.MainActivity`,
+  { stdio: "inherit", env: process.env }
+);
+
 if (!tunnelIsUp()) {
-  console.log("Install cleared the USB tunnel. Restoring it for the open app.");
+  console.log("USB tunnel dropped. Restoring it for the open app.");
   ensureReverse();
 }

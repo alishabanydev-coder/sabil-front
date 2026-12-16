@@ -2,6 +2,7 @@ import type {
   AdminChannelProjectRecord,
   AdminChannelVideoRecord,
   ConnectedYouTubeChannelRecord,
+  YouTubeAutoSyncMode,
 } from "@/types/admin";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ProjectYouTubeAddRun } from "../components/channel/ProjectYouTubeAddOverlay";
@@ -24,6 +25,24 @@ import {
   notifyAdminError,
   notifyAdminSuccess,
 } from "../snackbar/notifyAdmin";
+
+const YOUTUBE_AUTO_SYNC_SUCCESS: Record<YouTubeAutoSyncMode, string> = {
+  off: "Daily YouTube auto sync disabled for this project.",
+  add: "Daily YouTube auto add enabled for this project.",
+  update: "Daily YouTube auto update enabled for this project.",
+  both: "Daily YouTube auto add / update enabled for this project.",
+};
+
+function resolveYouTubeAutoSyncMode(
+  project: AdminChannelProjectRecord | null | undefined
+): YouTubeAutoSyncMode {
+  const mode = project?.youtubeAutoSyncMode;
+  if (mode === "off" || mode === "add" || mode === "update" || mode === "both") {
+    return mode;
+  }
+
+  return project?.youtubeAutoSync ? "both" : "off";
+}
 
 function normalizeTagList(input: string[] | string | undefined): string[] {
   if (Array.isArray(input)) {
@@ -99,7 +118,10 @@ export const useAdminChannels = () => {
     () => projects.find((project) => project._id === selectedProject) || null,
     [projects, selectedProject]
   );
-  const youtubeAutoSync = Boolean(selectedProjectRecord?.youtubeAutoSync);
+  const youtubeAutoSyncMode = useMemo(
+    () => resolveYouTubeAutoSyncMode(selectedProjectRecord),
+    [selectedProjectRecord]
+  );
 
   const parsedTags = useMemo(() => normalizeTagList(tagsInput), [tagsInput]);
 
@@ -341,10 +363,17 @@ export const useAdminChannels = () => {
     }
   }, [fetchedPosterPath, videoUrl]);
 
-  const handleToggleYouTubeAutoSync = useCallback(
-    async (enabled: boolean) => {
+  const handleSetYouTubeAutoSyncMode = useCallback(
+    async (mode: YouTubeAutoSyncMode) => {
       if (!selectedProject) {
         notifyAdminError("Please select a project first.");
+        return;
+      }
+
+      const currentMode = resolveYouTubeAutoSyncMode(
+        projects.find((project) => project._id === selectedProject)
+      );
+      if (mode === currentMode) {
         return;
       }
 
@@ -354,7 +383,11 @@ export const useAdminChannels = () => {
       setProjects((current) =>
         current.map((project) =>
           project._id === selectedProject
-            ? { ...project, youtubeAutoSync: enabled }
+            ? {
+                ...project,
+                youtubeAutoSync: mode !== "off",
+                youtubeAutoSyncMode: mode,
+              }
             : project
         )
       );
@@ -362,7 +395,7 @@ export const useAdminChannels = () => {
       try {
         const result = await setChannelProjectYouTubeAutoSync(
           selectedProject,
-          enabled
+          mode
         );
         if (!result.ok || !result.project) {
           setProjects(previousProjects);
@@ -375,15 +408,16 @@ export const useAdminChannels = () => {
         setProjects((current) =>
           current.map((project) =>
             project._id === selectedProject
-              ? { ...project, ...result.project, youtubeAutoSync: enabled }
+              ? {
+                  ...project,
+                  ...result.project,
+                  youtubeAutoSync: mode !== "off",
+                  youtubeAutoSyncMode: mode,
+                }
               : project
           )
         );
-        notifyAdminSuccess(
-          enabled
-            ? "Daily YouTube auto add/update enabled for this project."
-            : "Daily YouTube auto add/update disabled for this project."
-        );
+        notifyAdminSuccess(YOUTUBE_AUTO_SYNC_SUCCESS[mode]);
       } catch (error) {
         setProjects(previousProjects);
         notifyAdminError(
@@ -889,7 +923,7 @@ export const useAdminChannels = () => {
     handleAddProjectVideosFromYouTube,
     handleCloseProjectAddOverlay,
     handleConnectYouTube,
-    handleToggleYouTubeAutoSync,
+    handleSetYouTubeAutoSyncMode,
     handleUpdateProjectVideosFromYouTube,
     handleToggleSeason,
     isConnectingYouTube,
@@ -937,6 +971,6 @@ export const useAdminChannels = () => {
     videosErrorMsg,
     videosLoading,
     viewCount,
-    youtubeAutoSync,
+    youtubeAutoSyncMode,
   };
 };

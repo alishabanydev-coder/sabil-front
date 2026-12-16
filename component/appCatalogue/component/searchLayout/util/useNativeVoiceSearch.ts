@@ -2,7 +2,10 @@
 
 import { Capacitor } from "@capacitor/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppSpeechRecognition } from "@/lib/cap/appSpeechRecognition";
+import {
+  AppSpeechRecognition,
+  type AppSpeechMatches,
+} from "@/lib/cap/appSpeechRecognition";
 import type { VoiceSearchController, VoiceSearchHint } from "./voiceSearchTypes";
 
 const VOICE_LANG = "en-IN";
@@ -10,7 +13,7 @@ const VOICE_LANG = "en-IN";
 const UNSUPPORTED_HINT: VoiceSearchHint = {
   severity: "info",
   message:
-    "Voice search isn’t available. Install/update Google app, or rebuild the Android app so the speech plugin is included.",
+    "Voice search isn’t available. Rebuild the Android app with the on-device model (npm run vosk:model).",
 };
 
 const PLUGIN_MISSING_HINT: VoiceSearchHint = {
@@ -23,6 +26,12 @@ const PERMISSION_HINT: VoiceSearchHint = {
   severity: "warning",
   message:
     "Microphone access is blocked. Allow the mic in App permissions, then try again.",
+};
+
+const MODEL_MISSING_HINT: VoiceSearchHint = {
+  severity: "warning",
+  message:
+    "On-device voice model missing. Run npm run vosk:model, then rebuild the app.",
 };
 
 const SOFT_ERROR_PATTERNS = [
@@ -81,18 +90,14 @@ function hintFromNativeError(error: unknown): VoiceSearchHint {
   ) {
     return PLUGIN_MISSING_HINT;
   }
+  if (lower.includes("model missing") || lower.includes("vosk:model")) {
+    return MODEL_MISSING_HINT;
+  }
   if (lower.includes("permission") || lower.includes("denied")) {
     return PERMISSION_HINT;
   }
   if (lower.includes("not available") || lower.includes("unavailable")) {
     return UNSUPPORTED_HINT;
-  }
-  if (lower.includes("network")) {
-    return {
-      severity: "warning",
-      message:
-        "Voice search needs a network connection. Check your connection and try again.",
-    };
   }
   if (lower.includes("busy")) {
     return {
@@ -116,7 +121,9 @@ export function useNativeVoiceSearch({
   const [hint, setHint] = useState<VoiceSearchHint | null>(null);
   const wantListeningRef = useRef(false);
   const startingRef = useRef(false);
+  const sessionRef = useRef<Promise<AppSpeechMatches> | null>(null);
   const onTranscriptRef = useRef(onTranscript);
+  const livePartialRef = useRef("");
 
   useEffect(() => {
     onTranscriptRef.current = onTranscript;
@@ -138,8 +145,26 @@ export function useNativeVoiceSearch({
     const setup = async () => {
       try {
         const status = await AppSpeechRecognition.available();
-        if (!cancelled) {
-          setSupported(Boolean(status?.available));
+        if (cancelled) {
+          return;
+        }
+        setSupported(Boolean(status?.available));
+
+        if (status?.onDevice) {
+          setHint({
+            severity: "info",
+            message: "Preparing on-device voice (one-time download if needed)…",
+          });
+          try {
+            await AppSpeechRecognition.prepare();
+            if (!cancelled) {
+              setHint(null);
+            }
+          } catch (error) {
+            if (!cancelled) {
+              setHint(hintFromNativeError(error));
+            }
+          }
         }
       } catch {
         if (!cancelled) {
@@ -155,7 +180,7 @@ export function useNativeVoiceSearch({
       (data) => {
         const text = firstMatch(data?.matches);
         if (text) {
-          onTranscriptRef.current(text);
+          livePartialRef.current = text;
         }
       }
     );
@@ -167,7 +192,6 @@ export function useNativeVoiceSearch({
           setListening(true);
           return;
         }
-        wantListeningRef.current = false;
         setListening(false);
       }
     );
@@ -175,6 +199,7 @@ export function useNativeVoiceSearch({
     return () => {
       cancelled = true;
       wantListeningRef.current = false;
+      sessionRef.current = null;
       void partialHandlePromise.then((handle) => handle?.remove?.());
       void stateHandlePromise.then((handle) => handle?.remove?.());
       void AppSpeechRecognition.stop().catch(() => undefined);
@@ -201,8 +226,43 @@ export function useNativeVoiceSearch({
       return;
     }
 
-    if (wantListeningRef.current || listening) {
-      stopListening();
+    // Second tap: stop on-device session and take the final transcript.
+    if (wantListeningRef.current || listening || sessionRef.current) {
+      startingRef.current = true;
+      setHint({
+        severity: "info",
+        message: "Finishing…",
+      });
+      try {
+        const pending = sessionRef.current;
+        await AppSpeechRecognition.stop();
+        const result = pending ? await pending : null;
+        sessionRef.current = null;
+        wantListeningRef.current = false;
+        setListening(false);
+
+        const finalText =
+          firstMatch(result?.matches) || livePartialRef.current.trim();
+        livePartialRef.current = "";
+        if (finalText) {
+          onTranscriptRef.current(finalText);
+          setHint(null);
+        } else {
+          setHint({
+            severity: "warning",
+            message: "Heard nothing clear. Tap mic, speak, then tap again.",
+          });
+        }
+      } catch (error) {
+        sessionRef.current = null;
+        wantListeningRef.current = false;
+        setListening(false);
+        if (!isSoftSpeechError(error)) {
+          setHint(hintFromNativeError(error));
+        }
+      } finally {
+        startingRef.current = false;
+      }
       return;
     }
 
@@ -212,6 +272,7 @@ export function useNativeVoiceSearch({
 
     startingRef.current = true;
     setHint(null);
+    livePartialRef.current = "";
 
     try {
       const permission = await AppSpeechRecognition.requestPermissions();
@@ -222,27 +283,48 @@ export function useNativeVoiceSearch({
 
       wantListeningRef.current = true;
       setListening(true);
-
-      const result = await AppSpeechRecognition.start({
-        language: VOICE_LANG,
-        popup: true,
-        partialResults: false,
+      setHint({
+        severity: "info",
+        message: "Listening… tap the mic again when you’re done.",
       });
 
-      const finalText = firstMatch(result?.matches);
+      const session = AppSpeechRecognition.start({
+        language: VOICE_LANG,
+        engine: "ondevice",
+        partialResults: true,
+        popup: false,
+      });
+      sessionRef.current = session;
+
+      // Keep listening until the user taps stop (or native ends the session).
+      const result = await session;
+      sessionRef.current = null;
+
+      if (!wantListeningRef.current) {
+        // Stop path already consumed the transcript.
+        return;
+      }
+
+      wantListeningRef.current = false;
+      setListening(false);
+      const finalText =
+        firstMatch(result?.matches) || livePartialRef.current.trim();
+      livePartialRef.current = "";
       if (finalText) {
         onTranscriptRef.current(finalText);
+        setHint(null);
       }
     } catch (error) {
+      sessionRef.current = null;
+      wantListeningRef.current = false;
+      setListening(false);
       if (!isSoftSpeechError(error)) {
         setHint(hintFromNativeError(error));
       }
     } finally {
-      wantListeningRef.current = false;
-      setListening(false);
       startingRef.current = false;
     }
-  }, [enabled, listening, stopListening, supported]);
+  }, [enabled, listening, supported]);
 
   return {
     listening,

@@ -47,6 +47,7 @@ export type {
   AdminChannelProjectRecord,
   AdminChannelVideoRecord,
   ConnectedYouTubeChannelRecord,
+  YouTubeAutoSyncMode,
   YouTubeVideoFetchedDetails,
 } from "./channels";
 

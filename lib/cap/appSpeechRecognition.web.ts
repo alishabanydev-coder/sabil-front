@@ -1,13 +1,19 @@
 import type {
+  AppSpeechAvailable,
   AppSpeechMatches,
   AppSpeechPermissionStatus,
+  AppSpeechPrepareResult,
   AppSpeechRecognitionPlugin,
   AppSpeechStartOptions,
 } from "./appSpeechRecognition";
 
 export class AppSpeechRecognitionWeb implements AppSpeechRecognitionPlugin {
-  async available(): Promise<{ available: boolean }> {
-    return { available: false };
+  async available(): Promise<AppSpeechAvailable> {
+    return { available: false, onDevice: false };
+  }
+
+  async prepare(): Promise<AppSpeechPrepareResult> {
+    return { ready: false };
   }
 
   async checkPermissions(): Promise<AppSpeechPermissionStatus> {

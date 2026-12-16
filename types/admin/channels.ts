@@ -1,9 +1,12 @@
+export type YouTubeAutoSyncMode = "off" | "add" | "update" | "both";
+
 export type AdminChannelProjectRecord = {
   _id: string;
   id: string;
   name: string;
   thumbnail: string;
   youtubeAutoSync?: boolean;
+  youtubeAutoSyncMode?: YouTubeAutoSyncMode | null;
 };
 
 export type AdminChannelVideoRecord = {

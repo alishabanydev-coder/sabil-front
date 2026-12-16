@@ -183,7 +183,7 @@ export async function fetchChannelProjects({ signal } = {}) {
 
 export async function setChannelProjectYouTubeAutoSync(
   projectId,
-  youtubeAutoSync,
+  youtubeAutoSyncMode,
   { signal } = {}
 ) {
   const response = await fetch(
@@ -191,7 +191,7 @@ export async function setChannelProjectYouTubeAutoSync(
     {
       method: "PATCH",
       headers: getAuthHeaders(true),
-      body: JSON.stringify({ youtubeAutoSync: Boolean(youtubeAutoSync) }),
+      body: JSON.stringify({ youtubeAutoSyncMode }),
       signal,
     }
   );

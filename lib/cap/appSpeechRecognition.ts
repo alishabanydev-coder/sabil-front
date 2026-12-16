@@ -1,6 +1,10 @@
 import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 
-export type AppSpeechPermissionState = "prompt" | "prompt-with-rationale" | "granted" | "denied";
+export type AppSpeechPermissionState =
+  | "prompt"
+  | "prompt-with-rationale"
+  | "granted"
+  | "denied";
 
 export type AppSpeechPermissionStatus = {
   speechRecognition: AppSpeechPermissionState;
@@ -9,16 +13,33 @@ export type AppSpeechPermissionStatus = {
 export type AppSpeechStartOptions = {
   language?: string;
   partialResults?: boolean;
-  /** Android system voice sheet. More reliable than in-WebView recognizer. */
+  /** Android system voice sheet (only used when engine is "system"). */
   popup?: boolean;
+  /**
+   * "ondevice" = bundled Vosk model (default when available).
+   * "system" = Google / platform speech.
+   */
+  engine?: "ondevice" | "system";
 };
 
 export type AppSpeechMatches = {
   matches?: string[];
 };
 
+export type AppSpeechAvailable = {
+  available: boolean;
+  onDevice?: boolean;
+};
+
+export type AppSpeechPrepareResult = {
+  ready: boolean;
+};
+
 export interface AppSpeechRecognitionPlugin {
-  available(): Promise<{ available: boolean }>;
+  /** onDevice is true when the Vosk engine can run (may still need a one-time model download). */
+  available(): Promise<AppSpeechAvailable>;
+  /** Loads/caches the on-device model (downloads once if not installed). */
+  prepare(): Promise<AppSpeechPrepareResult>;
   checkPermissions(): Promise<AppSpeechPermissionStatus>;
   requestPermissions(): Promise<AppSpeechPermissionStatus>;
   start(options?: AppSpeechStartOptions): Promise<AppSpeechMatches>;
@@ -37,5 +58,8 @@ export interface AppSpeechRecognitionPlugin {
 
 export const AppSpeechRecognition =
   registerPlugin<AppSpeechRecognitionPlugin>("AppSpeechRecognition", {
-    web: () => import("./appSpeechRecognition.web").then((m) => new m.AppSpeechRecognitionWeb()),
+    web: () =>
+      import("./appSpeechRecognition.web").then(
+        (m) => new m.AppSpeechRecognitionWeb()
+      ),
   });
