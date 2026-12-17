@@ -60,27 +60,7 @@ const appTheme = createTheme(
           },
           "*": {
             scrollbarWidth: "thin",
-            scrollbarColor: `${theme.palette.primary.main} rgba(221, 221, 221, 0.5)`,
-            "&::-webkit-scrollbar": {
-              width: 8,
-              height: 6,
-            },
-            "&::-webkit-scrollbar-button": {
-              display: "none !important",
-              width: "0 !important",
-              height: "0 !important",
-              background: "transparent !important",
-            },
-            "&::-webkit-scrollbar-track": {
-              backgroundColor: theme.palette.primary.main,
-            },
-            "&::-webkit-scrollbar-thumb": {
-              backgroundColor: theme.palette.primary.main,
-              borderRadius: Number(theme.shape.borderRadius) * 3,
-            },
-            "&::-webkit-scrollbar-corner": {
-              backgroundColor: "transparent",
-            },
+            scrollbarColor: `${theme.palette.primary.main} #d5d5d5`,
           },
           "@keyframes modalParticleDrift": {
             "0%": {

@@ -512,23 +512,7 @@ const ToolbarOverlay = ({
               scrollbarWidth: "thin",
               pt: 1.5,
               scrollbarColor: (theme) =>
-                `${theme.palette.primary.main} transparent`,
-              "&::-webkit-scrollbar": {
-                width: 8,
-              },
-              "&::-webkit-scrollbar-button": {
-                display: "unset !important",
-                width: "unset !important",
-                height: "unset !important",
-                background: "transparent !important",
-              },
-              "&::-webkit-scrollbar-track": {
-                backgroundColor: "transparent",
-              },
-              "&::-webkit-scrollbar-thumb": {
-                backgroundColor: "primary.main",
-                borderRadius: 8,
-              },
+                `${theme.palette.primary.main} #d5d5d5`,
             }}
           >
             {visibleVideos.length === 0 ? (

@@ -543,26 +543,7 @@ const WatchRelatedRail = ({
           WebkitOverflowScrolling: "touch",
           scrollbarWidth: "thin",
           scrollbarColor: (theme) =>
-            `${theme.palette.primary.main} transparent`,
-          "&::-webkit-scrollbar": {
-            width: 8,
-            backgroundColor: "transparent",
-          },
-          "&::-webkit-scrollbar-button": {
-            display: "none",
-            width: 0,
-            height: 0,
-          },
-          "&::-webkit-scrollbar-track": {
-            backgroundColor: "transparent",
-          },
-          "&::-webkit-scrollbar-thumb": {
-            backgroundColor: "primary.main",
-            borderRadius: 3,
-          },
-          "&::-webkit-scrollbar-corner": {
-            backgroundColor: "transparent",
-          },
+            `${theme.palette.primary.main} #d5d5d5`,
         }}
       >
         {isLoading
