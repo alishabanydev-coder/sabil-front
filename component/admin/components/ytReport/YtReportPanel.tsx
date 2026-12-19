@@ -39,6 +39,17 @@ type YtReportPanelProps = {
   role: "author" | "accountant";
 };
 
+function formatDurationMmSs(seconds: number) {
+  const totalSeconds = Math.max(0, Math.round(Number(seconds) || 0));
+  const hrs = Math.floor(totalSeconds / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return hrs > 0
+    ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}`
+    : `${pad(mins)}:${pad(secs)}`;
+}
+
 function getPreviousMonthDates() {
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
@@ -457,7 +468,7 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
               <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Revenu ($)</TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Impressions</TableCell>
               <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>CTR</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Avg View Duration (s)</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Avg View Duration</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -490,7 +501,7 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
                   <TableCell align="right">${row.revenue.toLocaleString()}</TableCell>
                   <TableCell align="right">{row.impressions.toLocaleString()}</TableCell>
                   <TableCell align="right">{row.ctr}%</TableCell>
-                  <TableCell align="right">{row.averageViewDuration}s</TableCell>
+                  <TableCell align="right">{formatDurationMmSs(row.averageViewDuration)}</TableCell>
                 </TableRow>
               ))
             )}
