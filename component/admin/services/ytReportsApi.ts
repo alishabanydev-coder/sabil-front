@@ -29,9 +29,16 @@ export type YtReportRow = {
   totalWatchTimeHours: number;
   numberOfComments: number;
   revenue: number;
+  shortsRevenue: number;
   impressions: number;
   ctr: number;
   averageViewDuration: number;
+  shortsViews: number;
+  shortsEngagedViews?: number;
+  shortsWatchTimeHours: number;
+  shortsAverageViewDuration: number;
+  shortsShownInFeed: number;
+  shortsSubscribersGained: number;
 };
 
 export type YtReportChannelError = {

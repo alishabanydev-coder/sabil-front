@@ -452,29 +452,35 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
         <Table stickyHeader size="small">
           <TableHead>
             <TableRow>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Year</TableCell>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Date of Report</TableCell>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Admin Name</TableCell>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Channel Name</TableCell>
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Month</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Subs Gained</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Subs Last of Month</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Growth Rate</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Total Views</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>No.Video</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>No.Shorts</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Watch Time (Hrs)</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Comments</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Revenu ($)</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Impressions</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>CTR</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Avg View Duration</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Year</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Date of Report</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Admin Name</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Channel Name</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Month</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Subs Gained</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Subs Last of Month</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Growth Rate</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Total Views</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>No.Video</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>No.Shorts</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Watch Time (Hrs)</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Comments</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Estimated Revenue ($)</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Revenue ($)</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Impression</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>CTR</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Avg View Duration</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Views</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Watch Time (Hrs)</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Avg Duration</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Shown in Feed</TableCell>
+              <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>Shorts Subs Gained</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={17} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                <TableCell colSpan={23} align="center" sx={{ py: 6, color: "text.secondary" }}>
                   {loadingReport
                     ? "Fetching fresh YouTube analytics..."
                     : "Choose a date range and click 'Get Fresh Report' to load live data."}
@@ -483,25 +489,35 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
             ) : (
               rows.map((row) => (
                 <TableRow key={`${row.youtubeChannelId}-${row.month}`} hover>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{row.year}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{row.dateOfReport}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{row.adminName}</TableCell>
-                  <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                  <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>{row.year}</TableCell>
+                  <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>{row.dateOfReport}</TableCell>
+                  <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>{row.adminName}</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
                     {row.channelName}
                   </TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{row.month}</TableCell>
-                  <TableCell align="right">{row.subscribersGained.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.subscribersLastOfMonth.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.subscriberGrowthRate}%</TableCell>
-                  <TableCell align="right">{row.totalViews.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.noVideo}</TableCell>
-                  <TableCell align="right">{row.noShorts}</TableCell>
-                  <TableCell align="right">{row.totalWatchTimeHours.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.numberOfComments.toLocaleString()}</TableCell>
-                  <TableCell align="right">${row.revenue.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.impressions.toLocaleString()}</TableCell>
-                  <TableCell align="right">{row.ctr}%</TableCell>
-                  <TableCell align="right">{formatDurationMmSs(row.averageViewDuration)}</TableCell>
+                  <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>{row.month}</TableCell>
+                  <TableCell align="center">{row.subscribersGained.toLocaleString()}</TableCell>
+                  <TableCell align="center">{row.subscribersLastOfMonth.toLocaleString()}</TableCell>
+                  <TableCell align="center">{row.subscriberGrowthRate}%</TableCell>
+                  <TableCell align="center">{row.totalViews.toLocaleString()}</TableCell>
+                  <TableCell align="center">{row.noVideo}</TableCell>
+                  <TableCell align="center">{row.noShorts}</TableCell>
+                  <TableCell align="center">{row.totalWatchTimeHours.toLocaleString()}</TableCell>
+                  <TableCell align="center">{row.numberOfComments.toLocaleString()}</TableCell>
+                  <TableCell align="center">
+                    ${(row.revenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell align="center">
+                    ${(row.shortsRevenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell align="center">{row.impressions.toLocaleString()}</TableCell>
+                  <TableCell align="center">{row.ctr}%</TableCell>
+                  <TableCell align="center">{formatDurationMmSs(row.averageViewDuration)}</TableCell>
+                  <TableCell align="center">{(row.shortsViews ?? 0).toLocaleString()}</TableCell>
+                  <TableCell align="center">{(row.shortsWatchTimeHours ?? 0).toLocaleString()}</TableCell>
+                  <TableCell align="center">{formatDurationMmSs(row.shortsAverageViewDuration ?? 0)}</TableCell>
+                  <TableCell align="center">{(row.shortsShownInFeed ?? 0).toLocaleString()}</TableCell>
+                  <TableCell align="center">{(row.shortsSubscribersGained ?? 0).toLocaleString()}</TableCell>
                 </TableRow>
               ))
             )}
