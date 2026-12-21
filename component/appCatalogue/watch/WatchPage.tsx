@@ -1,9 +1,16 @@
 "use client";
 
-import { CircularProgress, Skeleton, Stack, Typography } from "@mui/material";
-import WatchPlyrPlayer, {
-  FULLSCREEN_ANIM_MS,
-} from "./WatchPlyrPlayer";
+import {
+  Box,
+  Button,
+  CircularProgress,
+  Divider,
+  Skeleton,
+  Stack,
+  Typography,
+} from "@mui/material";
+import WatchPlyrPlayer, { FULLSCREEN_ANIM_MS } from "./WatchPlyrPlayer";
+import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
 import WatchRelatedRail from "./WatchRelatedRail";
 import { useWatchPage } from "@/component/appCatalogue/hooks/useWatchPage";
 import { useNativeApp } from "@/lib/capacitor/nativeApp";
@@ -37,6 +44,21 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
     }`,
   };
 
+  const dividerShadowHeight = isNative ? 5 : 12;
+  const dividerLineSx = {
+    borderColor: "primary.main",
+    borderTopWidth: 1,
+    borderTopStyle: "solid" as const,
+    boxSizing: "border-box" as const,
+    height: dividerShadowHeight + 1,
+    alignSelf: "center",
+    transform: `translateY(${dividerShadowHeight / 2}px)`,
+    background: (theme) =>
+      `linear-gradient(to bottom, ${theme.palette.primary.main}44, transparent)`,
+    backgroundClip: "padding-box",
+    pointerEvents: "none" as const,
+  };
+
   return (
     <Stack
       sx={{
@@ -52,7 +74,7 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
         alignItems: isNative ? "center" : { xs: "stretch", sm: "end" },
         flexDirection: "column",
         gap: isNative ? 0.3 : { xs: 0, md: 1 },
-        overflow: "hidden",
+        // overflow: "hidden",
       }}
     >
       <Stack
@@ -67,12 +89,13 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
           alignItems: "center",
           gap: 1,
           py: isNative ? 0 : 1,
-          overflow: isNative ? "hidden" : { xs: "visible", sm: "hidden" },
+          // overflow: isNative ? "hidden" : { xs: "visible", sm: "hidden" },
           px: isNative ? 2 : { xs: 2, md: 0 },
         }}
       >
         <Stack
           sx={{
+            position: "relative",
             flex: isNative ? 1 : { xs: "0 0 auto", sm: 1 },
             minHeight: isNative ? 0 : { xs: "auto", sm: 0 },
             width: "100%",
@@ -80,6 +103,7 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
             alignItems: "center",
             justifyContent: "center",
             pt: isNative ? 0.5 : 0,
+            containerType: isNative ? undefined : { lg: "size" },
           }}
         >
           <Stack
@@ -90,12 +114,29 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
               display: "inline-flex",
               flexDirection: "column",
               alignItems: "stretch",
-              width: isNative ? "auto" : { xs: "100%", sm: "100%", md: "auto" },
+              width: isNative
+                ? "auto"
+                : {
+                    xs: "100%",
+                    md: "calc(100% - 264px)",
+                    lg: "auto",
+                  },
+              maxWidth: isNative
+                ? "100%"
+                : {
+                    xs: "100%",
+                    md: "none",
+                    lg: "calc(100% - 300px)",
+                  },
               height: isNative
                 ? "100%"
-                : { xs: "auto", sm: "auto", md: "100%" },
-              maxHeight: "100%",
-              maxWidth: isNative ? "100%" : { xs: "100%", md: "80%" },
+                : {
+                    xs: "auto",
+                    md: "auto",
+                    lg: "min(100cqh, calc((100cqw - 300px) * 9 / 16))",
+                  },
+              maxHeight: isNative ? undefined : { lg: "100%" },
+              aspectRatio: "16 / 9",
               gap: 1,
             }}
           >
@@ -109,7 +150,7 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
                 width: isNative ? "auto" : "100%",
                 height: isNative
                   ? "100%"
-                  : { xs: "auto", sm: "auto", md: "100%" },
+                  : { xs: "auto", sm: "auto", md: "100%", lg: "100%" },
                 maxHeight: "100%",
                 maxWidth: "100%",
                 aspectRatio: "16 / 9",
@@ -195,28 +236,57 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
         </Stack>
       </Stack>
 
-      <Stack
+      <Divider
+        textAlign="center"
         sx={{
           position: "relative",
           flexShrink: 0,
           width: "100%",
           zIndex: 2,
           ...expandShiftSx,
-          borderBottom: (theme) => `1px solid ${theme.palette.primary.main}`,
-          "&::after": {
-            content: '""',
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: isNative ? -5 : -12,
-            height: isNative ? 5 : 12,
-            pointerEvents: "none",
-            width: "100%",
-            background: (theme) =>
-              `linear-gradient(to bottom, ${theme.palette.primary.main}44, transparent)`,
-          },
+          "&::after": dividerLineSx,
+          "&::before": dividerLineSx,
         }}
-      />
+      >
+        <Button
+          variant="outlined"
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 1,
+            px: 3,
+            py: 1,
+            color: "primary.main",
+            borderColor: "primary.main",
+            borderWidth: 1,
+            boxShadow: (theme) => `0 2px 8px 0 ${theme.palette.primary.main}`,
+            borderRadius: 6,
+            fontSize: { xs: 14, sm: 16, md: 18, lg: 20, xl: 22 },
+            fontWeight: 900,
+            lineHeight: 1,
+          }}
+        >
+          <MovieRoundedIcon sx={{ fontSize: { xs: 20, sm: 24, md: 30, lg: 32, xl: 34 } }} />
+          Season
+          <Box
+            sx={{
+              backgroundColor: "primary.main",
+              borderRadius: 2.5,
+              width: 26,
+              height: 24,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "white",
+              fontSize: { xs: 12, sm: 14, md: 16, lg: 18, xl: 20 },
+              fontWeight: 800,
+            }}
+          >
+            1
+          </Box>
+        </Button>
+      </Divider>
 
       <Stack
         sx={{

@@ -1,7 +1,7 @@
 "use client";
 
-import WatchPage from "@/component/appCatalogue/watch/WatchPage";
 import { useParams } from "next/navigation";
+import WatchPage from "@/component/appCatalogue/watch/WatchPage";
 
 const WatchRoutePage = () => {
   const params = useParams();

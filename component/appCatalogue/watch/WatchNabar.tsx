@@ -44,7 +44,7 @@ const WatchNabar = () => {
         flexDirection: "row",
         justifyContent: "space-between",
         alignItems: "start",
-        px: { xs: 3, md: 4 },
+        px: { xs: 2, md: 3 },
       }}
     >
       <Stack
