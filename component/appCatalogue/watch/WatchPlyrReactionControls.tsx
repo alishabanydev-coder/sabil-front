@@ -9,8 +9,10 @@ import { CircularProgress } from "@mui/material";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-const SAVE_COLOR = "#0F70E3";
-const LIKE_COLOR = "#FB5C73";
+const SAVE_COLOR = "#fff";
+const LIKE_COLOR = "#fff";
+// const SAVE_COLOR = "#0F70E3";
+// const LIKE_COLOR = "#FB5C73";
 
 type WatchPlyrReactionControlsProps = {
   plyrRoot: HTMLElement;

@@ -169,11 +169,11 @@ const WatchPlyrFullscreenHud = ({
         {isPlaying ? (
           <PauseRounded
             // sx={{ fontSize: centerIconSize, color: "common.white" }}
-            sx={{ fontSize: isNative ? 56 : "9vh", color: "common.white" }}
+            sx={{ fontSize: isNative ? 56 : "7vh", color: "common.white" }}
           />
         ) : (
           <PlayArrowRounded
-            sx={{ fontSize: isNative ? 56 : "9vh", color: "common.white" }}
+            sx={{ fontSize: isNative ? 56 : "7vh", color: "common.white" }}
           />
         )}
       </Stack>

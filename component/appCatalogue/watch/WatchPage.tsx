@@ -44,6 +44,8 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
     }`,
   };
 
+  console.log(relatedVideos);
+
   const dividerShadowHeight = isNative ? 5 : 12;
   const dividerLineSx = {
     borderColor: "primary.main",
