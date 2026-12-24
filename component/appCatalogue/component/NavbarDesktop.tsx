@@ -206,8 +206,8 @@ const NavbarDesktop = ({
             left: { md: 32, lg: 38, xl: 45 },
             "& .logo": {
               zIndex: 115,
-              width: { sm: 92, md: 120, lg: 145, xl: 155 },
-              height: { sm: 85, md: 110, lg: 130, xl: 140 },
+              width: { sm: 92, md: 100, lg: 120, xl: 130 },
+              height: { sm: 85, md: 95, lg: 110, xl: 120 },
               cursor: "pointer",
               transition: "all 0.3s ease",
               "&:hover": {
@@ -593,7 +593,7 @@ const NavbarDesktop = ({
                           sizes="(max-width: 1200px) 40vw, 28vw"
                           style={{ objectFit: "contain" }}
                         />
-                        <Box className="play-button" >
+                        <Box className="play-button">
                           <WatchPlayerPlayIcon
                             width={{ sm: 56, md: 64, lg: 72, xl: 84 }}
                             fontSize={{ sm: 54, md: 64, lg: 72, xl: 84 }}

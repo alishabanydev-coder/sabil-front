@@ -118,7 +118,7 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
                 ? "auto"
                 : {
                     xs: "100%",
-                    md: "calc(100% - 264px)",
+                    md: "calc(100% - 240px)",
                     lg: "auto",
                   },
               maxWidth: isNative

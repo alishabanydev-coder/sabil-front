@@ -37,7 +37,7 @@ const WatchNabar = () => {
     <Stack
       sx={{
         position: "absolute",
-        top: 15,
+        top: { xs: 10, sm: 15 },
         left: 0,
         right: 0,
         zIndex: 100,
@@ -50,8 +50,14 @@ const WatchNabar = () => {
       <Stack
         sx={{
           "& img": {
-            width: { xs: isNative ? 84 : 52, md: 100, lg: 120 },
-            height: { xs: isNative ? 84 : 52, md: 100, lg: 120 },
+            width: { xs: isNative ? 84 : 54, sm: 75, md: 85, lg: 100, xl: 110 },
+            height: {
+              xs: isNative ? 84 : 54,
+              sm: 75,
+              md: 85,
+              lg: 100,
+              xl: 110,
+            },
           },
         }}
       >
