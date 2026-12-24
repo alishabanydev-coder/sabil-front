@@ -6,12 +6,7 @@ import BookmarkOutlinedIcon from "@mui/icons-material/BookmarkOutlined";
 import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded";
 import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import { CircularProgress } from "@mui/material";
-import {
-  useEffect,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 const SAVE_COLOR = "#0F70E3";
@@ -62,8 +57,9 @@ function ReactionControlButton({
     >
       {pending ? (
         <CircularProgress
+          className="watch-plyr-reaction-icon"
           size="1em"
-          thickness={5}
+          thickness={6}
           sx={{
             color,
             fontSize: "var(--plyr-control-icon-size, 18px)",

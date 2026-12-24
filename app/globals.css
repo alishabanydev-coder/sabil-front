@@ -9,8 +9,8 @@
   --plyr-audio-range-track-background: rgba(158, 158, 158, 0.9);
 }
 
-/* Larger control bar + darker cover — desktop widths only. */
-@media (min-width: 900px) {
+/* Larger control bar + darker cover — lg and up. */
+@media (min-width: 1200px) {
   .watch-plyr--desktop {
     --plyr-control-icon-size: 38px;
     --plyr-control-spacing: 15px;
@@ -41,6 +41,54 @@
   }
 }
 
+/* md: same full bar as lg, scaled so the seek bar still has room. */
+@media (min-width: 900px) and (max-width: 1199px) {
+  .watch-plyr--desktop {
+    --plyr-control-icon-size: 26px;
+    --plyr-control-spacing: 8px;
+    --plyr-font-size-base: 14px;
+    --plyr-font-size-time: 15px;
+    --plyr-range-track-height: 8px;
+    --plyr-range-thumb-height: 18px;
+    --plyr-range-thumb-background: #fff;
+    --plyr-video-controls-background: linear-gradient(
+      transparent,
+      rgba(0, 0, 0, 0.75) 45%,
+      rgba(0, 0, 0, 1)
+    );
+  }
+
+  .watch-plyr--desktop .plyr__controls {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    padding: 8px 8px 10px;
+  }
+
+  .watch-plyr--desktop .plyr__progress {
+    flex: 1 1 auto;
+    min-width: 72px;
+  }
+
+  .watch-plyr--desktop .plyr__volume {
+    min-width: 0;
+  }
+
+  .watch-plyr--desktop .plyr__progress input[type="range"]::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    margin-top: -6px;
+    background: #fff;
+  }
+
+  .watch-plyr--desktop .plyr__progress input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: #fff;
+  }
+}
+
 /* Timeline scrubber thumb stays white (volume uses the theme accent). */
 .watch-plyr .plyr__progress input[type="range"]::-webkit-slider-thumb {
   background: #fff;
@@ -52,12 +100,12 @@
 
 @media (max-width: 899px) {
   .watch-plyr--desktop {
-    --plyr-control-icon-size: 38px;
-    --plyr-control-spacing: 15px;
-    --plyr-font-size-base: 18px;
-    --plyr-font-size-time: 21px;
-    --plyr-range-track-height: 12px;
-    --plyr-range-thumb-height: 24px;
+    --plyr-control-icon-size: 22px;
+    --plyr-control-spacing: 6px;
+    --plyr-font-size-base: 13px;
+    --plyr-font-size-time: 14px;
+    --plyr-range-track-height: 6px;
+    --plyr-range-thumb-height: 16px;
     --plyr-range-thumb-background: #fff;
     --plyr-video-controls-background: linear-gradient(
       transparent,
@@ -67,9 +115,9 @@
   }
 
   .watch-plyr--desktop .plyr__progress input[type="range"]::-webkit-slider-thumb {
-    width: 24px;
-    height: 24px;
-    margin-top: -7px;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
   }
 
   .watch-plyr--desktop .plyr__progress input[type="range"]::-moz-range-thumb {
