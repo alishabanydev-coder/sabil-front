@@ -7,6 +7,7 @@ import {
   Button,
   Chip,
   CircularProgress,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -16,9 +17,10 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   disconnectYtReportChannel,
   downloadYtReportExcel,
@@ -50,29 +52,191 @@ function formatDurationMmSs(seconds: number) {
     : `${pad(mins)}:${pad(secs)}`;
 }
 
-function getPreviousMonthDates() {
-  const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0));
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+type MonthOption = {
+  key: string;
+  label: string;
+  startDate: string;
+  endDate: string;
+  fullMonthEndDate: string;
+  isCurrentMonth: boolean;
+};
+
+type FullMonthValidation = {
+  isFullMonth: boolean;
+  isCompletedFullMonth: boolean;
+  key: string;
+  label: string;
+  reason: string;
+};
+
+function getMonthDateRange(
+  year: number,
+  monthIndex0: number,
+  isCurrentMonth = false
+): MonthOption {
+  const start = new Date(Date.UTC(year, monthIndex0, 1));
+  const fullEnd = new Date(Date.UTC(year, monthIndex0 + 1, 0));
+  const y = start.getUTCFullYear();
+  const m = start.getUTCMonth();
+  const fullMonthEndDate = fullEnd.toISOString().slice(0, 10);
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const baseLabel = `${MONTH_NAMES[m]} ${y}`;
+
   return {
+    key: `${y}-${String(m + 1).padStart(2, "0")}`,
+    label: isCurrentMonth ? `${baseLabel} (This Month)` : baseLabel,
     startDate: start.toISOString().slice(0, 10),
-    endDate: end.toISOString().slice(0, 10),
+    endDate: isCurrentMonth ? todayUtc : fullMonthEndDate,
+    fullMonthEndDate,
+    isCurrentMonth,
   };
 }
 
-function getCurrentMonthDates() {
+function buildMonthOptions(pastCompletedCount = 24): MonthOption[] {
   const now = new Date();
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const baseYear = now.getUTCFullYear();
+  const baseMonth = now.getUTCMonth();
+  const options: MonthOption[] = [
+    getMonthDateRange(baseYear, baseMonth, true),
+  ];
+
+  for (let offset = 1; offset <= pastCompletedCount; offset++) {
+    options.push(getMonthDateRange(baseYear, baseMonth - offset, false));
+  }
+
+  return options;
+}
+
+function validateFullMonthRange(
+  startDate: string,
+  endDate: string
+): FullMonthValidation {
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (
+    !datePattern.test(startDate) ||
+    !datePattern.test(endDate) ||
+    startDate > endDate
+  ) {
+    return {
+      isFullMonth: false,
+      isCompletedFullMonth: false,
+      key: "",
+      label: "",
+      reason:
+        "Select a complete calendar month (1st to last day) to enable Write to Google Sheet.",
+    };
+  }
+
+  const [sy, sm, sd] = startDate.split("-").map(Number);
+  const [ey, em, ed] = endDate.split("-").map(Number);
+
+  const expectedStart = new Date(Date.UTC(sy, sm - 1, sd));
+  const expectedEnd = new Date(Date.UTC(ey, em - 1, ed));
+  const startValid =
+    expectedStart.getUTCFullYear() === sy &&
+    expectedStart.getUTCMonth() === sm - 1 &&
+    expectedStart.getUTCDate() === sd;
+  const endValid =
+    expectedEnd.getUTCFullYear() === ey &&
+    expectedEnd.getUTCMonth() === em - 1 &&
+    expectedEnd.getUTCDate() === ed;
+
+  if (!startValid || !endValid) {
+    return {
+      isFullMonth: false,
+      isCompletedFullMonth: false,
+      key: "",
+      label: "",
+      reason:
+        "Select a valid complete calendar month to enable Write to Google Sheet.",
+    };
+  }
+
+  const key = `${sy}-${String(sm).padStart(2, "0")}`;
+  const label = `${MONTH_NAMES[sm - 1]} ${sy}`;
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const lastDayOfMonth = new Date(Date.UTC(sy, sm, 0)).getUTCDate();
+  const isSameMonth = sy === ey && sm === em;
+  const isSameMonthFullRange =
+    isSameMonth && sd === 1 && ed === lastDayOfMonth;
+
+  if (isSameMonth && sd === 1 && endDate === todayUtc && !isSameMonthFullRange) {
+    return {
+      isFullMonth: false,
+      isCompletedFullMonth: false,
+      key,
+      label,
+      reason: `${label} is not finished yet. Only completed full months can be written to Google Sheet.`,
+    };
+  }
+
+  if (!isSameMonthFullRange) {
+    return {
+      isFullMonth: false,
+      isCompletedFullMonth: false,
+      key: "",
+      label: "",
+      reason:
+        "Write to Google Sheet is disabled for partial or multi-month ranges. Select a complete month (1st to last day).",
+    };
+  }
+
+  if (endDate >= todayUtc) {
+    return {
+      isFullMonth: true,
+      isCompletedFullMonth: false,
+      key,
+      label,
+      reason: `${label} is not finished yet. Only completed full months can be written to Google Sheet.`,
+    };
+  }
+
   return {
-    startDate: start.toISOString().slice(0, 10),
-    endDate: now.toISOString().slice(0, 10),
+    isFullMonth: true,
+    isCompletedFullMonth: true,
+    key,
+    label,
+    reason: "",
   };
 }
 
 export default function YtReportPanel({ role }: YtReportPanelProps) {
-  const initialRange = getPreviousMonthDates();
-  const [startDate, setStartDate] = useState(initialRange.startDate);
-  const [endDate, setEndDate] = useState(initialRange.endDate);
+  const monthOptions = useMemo(() => buildMonthOptions(24), []);
+  const defaultMonth = monthOptions[1] || monthOptions[0];
+  const [startDate, setStartDate] = useState(
+    () => defaultMonth?.startDate || ""
+  );
+  const [endDate, setEndDate] = useState(() => defaultMonth?.endDate || "");
+
+  const monthValidation = useMemo(
+    () => validateFullMonthRange(startDate, endDate),
+    [startDate, endDate]
+  );
+  const matchedMonthOption = useMemo(
+    () =>
+      monthOptions.find(
+        (opt) =>
+          startDate === opt.startDate &&
+          (endDate === opt.endDate || endDate === opt.fullMonthEndDate)
+      ),
+    [monthOptions, startDate, endDate]
+  );
+  const canWriteToSheet = monthValidation.isCompletedFullMonth;
 
   const [channels, setChannels] = useState<YtReportChannelItem[]>([]);
   const [loadingChannels, setLoadingChannels] = useState(true);
@@ -211,6 +375,14 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
       return;
     }
 
+    if (!monthValidation.isCompletedFullMonth) {
+      notifyAdminError(
+        monthValidation.reason ||
+          "Select a complete finished month before writing to Google Sheet."
+      );
+      return;
+    }
+
     setSyncingSheet(true);
     const result = await syncYtReportToGoogleSheet(startDate, endDate);
     setSyncingSheet(false);
@@ -225,16 +397,13 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
     notifyAdminSuccess(result.message);
   };
 
-  const applyPreviousMonth = () => {
-    const range = getPreviousMonthDates();
-    setStartDate(range.startDate);
-    setEndDate(range.endDate);
-  };
-
-  const applyCurrentMonth = () => {
-    const range = getCurrentMonthDates();
-    setStartDate(range.startDate);
-    setEndDate(range.endDate);
+  const handleSelectMonth = (monthKey: string) => {
+    const selected = monthOptions.find((opt) => opt.key === monthKey);
+    if (!selected) {
+      return;
+    }
+    setStartDate(selected.startDate);
+    setEndDate(selected.endDate);
   };
 
   return (
@@ -380,12 +549,55 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
               onChange={(e) => setEndDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
             />
-            <Button size="small" variant="outlined" onClick={applyPreviousMonth}>
-              Previous Month
-            </Button>
-            <Button size="small" variant="outlined" onClick={applyCurrentMonth}>
-              This Month
-            </Button>
+            <TextField
+              select
+              label="Month"
+              size="small"
+              value={matchedMonthOption ? matchedMonthOption.key : ""}
+              onChange={(e) => handleSelectMonth(e.target.value)}
+              sx={{ minWidth: 235 }}
+              slotProps={{
+                inputLabel: { shrink: true },
+                select: {
+                  displayEmpty: true,
+                  renderValue: (selected) => {
+                    const key = String(selected || "");
+                    if (key) {
+                      const found = monthOptions.find((opt) => opt.key === key);
+                      if (found) return found.label;
+                    }
+                    if (monthValidation.isCompletedFullMonth && monthValidation.label) {
+                      return monthValidation.label;
+                    }
+                    if (monthValidation.isFullMonth && monthValidation.label) {
+                      return (
+                        <Typography component="span" variant="body2" color="warning.main">
+                          {monthValidation.label} (In progress)
+                        </Typography>
+                      );
+                    }
+                    return (
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        Custom Range
+                      </Typography>
+                    );
+                  },
+                  MenuProps: {
+                    slotProps: {
+                      paper: {
+                        sx: { maxHeight: 320 },
+                      },
+                    },
+                  },
+                },
+              }}
+            >
+              {monthOptions.map((opt) => (
+                <MenuItem key={opt.key} value={opt.key}>
+                  {opt.label}
+                </MenuItem>
+              ))}
+            </TextField>
           </Stack>
 
           <Stack direction="row" sx={{ gap: 1.5, flexWrap: "wrap" }}>
@@ -412,20 +624,47 @@ export default function YtReportPanel({ role }: YtReportPanelProps) {
             </Button>
 
             {role === "accountant" && (
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={handleSyncSheet}
-                disabled={syncingSheet || channels.length === 0}
-                startIcon={
-                  syncingSheet ? <CircularProgress size={18} color="inherit" /> : null
+              <Tooltip
+                title={
+                  !canWriteToSheet
+                    ? monthValidation.reason
+                    : channels.length === 0
+                      ? "Connect at least one YouTube channel first."
+                      : ""
                 }
+                arrow
               >
-                Write to Google Sheet
-              </Button>
+                <span>
+                  <Button
+                    variant="contained"
+                    color="secondary"
+                    onClick={handleSyncSheet}
+                    disabled={
+                      syncingSheet || channels.length === 0 || !canWriteToSheet
+                    }
+                    startIcon={
+                      syncingSheet ? (
+                        <CircularProgress size={18} color="inherit" />
+                      ) : null
+                    }
+                  >
+                    Write to Google Sheet
+                  </Button>
+                </span>
+              </Tooltip>
             )}
           </Stack>
         </Stack>
+
+        {role === "accountant" && !canWriteToSheet && (
+          <Typography
+            variant="caption"
+            color="warning.main"
+            sx={{ display: "block", mt: 1 }}
+          >
+            {monthValidation.reason}
+          </Typography>
+        )}
       </Paper>
 
       {channelErrors.length > 0 && (
