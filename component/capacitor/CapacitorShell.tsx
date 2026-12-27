@@ -13,6 +13,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import NativeConnectionErrorScreen from "./NativeConnectionErrorScreen";
 import NativeAppBackButton from "./NativeAppBackButton";
+import NativeUpdatePrompt from "./NativeUpdatePrompt";
 import { useAppDisplayMode } from "@/lib/useAppDisplayMode";
 
 export default function CapacitorShell({
@@ -193,6 +194,7 @@ export default function CapacitorShell({
     <>
       {children}
       <NativeAppBackButton />
+      <NativeUpdatePrompt />
       {isOffline ? <NativeConnectionErrorScreen onRetry={handleRetry} /> : null}
     </>
   );

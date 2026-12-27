@@ -107,6 +107,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/app-update.json",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store",
+          },
+        ],
+      },
     ];
   },
 };

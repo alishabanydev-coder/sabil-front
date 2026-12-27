@@ -1,8 +1,8 @@
 "use client";
 
 import {
-  Box,
-  Button,
+  // Box,
+  // Button,
   CircularProgress,
   Divider,
   Skeleton,
@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import WatchPlyrPlayer, { FULLSCREEN_ANIM_MS } from "./WatchPlyrPlayer";
-import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
+// import MovieRoundedIcon from "@mui/icons-material/MovieRounded";
 import WatchRelatedRail from "./WatchRelatedRail";
 import { useWatchPage } from "@/component/appCatalogue/hooks/useWatchPage";
 import { useNativeApp } from "@/lib/capacitor/nativeApp";
@@ -43,8 +43,6 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
       nativeBelowShift > 0 ? "ease-out" : "ease-in"
     }`,
   };
-
-  console.log(relatedVideos);
 
   const dividerShadowHeight = isNative ? 5 : 12;
   const dividerLineSx = {
@@ -239,56 +237,64 @@ const WatchPage = ({ videoId }: WatchPageProps) => {
       </Stack>
 
       <Divider
-        textAlign="center"
+        component="div"
         sx={{
           position: "relative",
           flexShrink: 0,
           width: "100%",
           zIndex: 2,
+          borderBottomWidth: 0,
+          height: dividerShadowHeight + 1,
           ...expandShiftSx,
-          "&::after": dividerLineSx,
-          "&::before": dividerLineSx,
+          "&::before": {
+            content: '""',
+            display: "block",
+            width: "100%",
+            ...dividerLineSx,
+          },
+        }}
+      />
+      {/* Restore as Divider children when the Season button is ready,
+          and move dividerLineSx back onto "&::before" / "&::after".
+      <Button
+        variant="outlined"
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 1,
+          px: 3,
+          py: 1,
+          color: "primary.main",
+          borderColor: "primary.main",
+          borderWidth: 1,
+          boxShadow: (theme) => `0 2px 8px 0 ${theme.palette.primary.main}`,
+          borderRadius: 6,
+          fontSize: { xs: 14, sm: 16, md: 18, lg: 20, xl: 22 },
+          fontWeight: 900,
+          lineHeight: 1,
         }}
       >
-        <Button
-          variant="outlined"
+        <MovieRoundedIcon sx={{ fontSize: { xs: 20, sm: 24, md: 30, lg: 32, xl: 34 } }} />
+        Season
+        <Box
           sx={{
+            backgroundColor: "primary.main",
+            borderRadius: 2.5,
+            width: 26,
+            height: 24,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: 1,
-            px: 3,
-            py: 1,
-            color: "primary.main",
-            borderColor: "primary.main",
-            borderWidth: 1,
-            boxShadow: (theme) => `0 2px 8px 0 ${theme.palette.primary.main}`,
-            borderRadius: 6,
-            fontSize: { xs: 14, sm: 16, md: 18, lg: 20, xl: 22 },
-            fontWeight: 900,
-            lineHeight: 1,
+            color: "white",
+            fontSize: { xs: 12, sm: 14, md: 16, lg: 18, xl: 20 },
+            fontWeight: 800,
           }}
         >
-          <MovieRoundedIcon sx={{ fontSize: { xs: 20, sm: 24, md: 30, lg: 32, xl: 34 } }} />
-          Season
-          <Box
-            sx={{
-              backgroundColor: "primary.main",
-              borderRadius: 2.5,
-              width: 26,
-              height: 24,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "white",
-              fontSize: { xs: 12, sm: 14, md: 16, lg: 18, xl: 20 },
-              fontWeight: 800,
-            }}
-          >
-            1
-          </Box>
-        </Button>
-      </Divider>
+          1
+        </Box>
+      </Button>
+      */}
 
       <Stack
         sx={{
