@@ -8,7 +8,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import PortalEntryButton from "./components/PortalEntryButton";
+import PortalEntryButton from "./components/AnalyticsEntryButton";
 
 export const metadata: Metadata = {
   title: "Sabeel Creator Analytics",

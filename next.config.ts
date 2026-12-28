@@ -52,27 +52,27 @@ const nextConfig: NextConfig = {
         {
           source: "/",
           has: [{ type: "host", value: host }],
-          destination: "/portal",
+          destination: "/analytics",
         },
         {
           source: "/sign-in",
           has: [{ type: "host", value: host }],
-          destination: "/portal/sign-in",
+          destination: "/analytics/sign-in",
         },
         {
           source: "/panel",
           has: [{ type: "host", value: host }],
-          destination: "/portal/panel",
+          destination: "/analytics/panel",
         },
         {
           source: "/privacy",
           has: [{ type: "host", value: host }],
-          destination: "/portal/privacy",
+          destination: "/analytics/privacy",
         },
         {
           source: "/terms",
           has: [{ type: "host", value: host }],
-          destination: "/portal/terms",
+          destination: "/analytics/terms",
         },
       ]),
     };
