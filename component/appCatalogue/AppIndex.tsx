@@ -173,7 +173,7 @@ const AppIndex = ({
         navigationButtons={navigationButtons}
         isNative={isNative}
       />
-      
+
       {isDesktop ? (
         <Box sx={{ position: "relative", zIndex: 1 }}>{navbar}</Box>
       ) : (
@@ -191,11 +191,14 @@ const AppIndex = ({
         }}
       >
         {isNative ? (
-          <AppCatalogueCapacitor {...catalogueProps} isNative={isNative} openToolbar={openToolbar} />
+          <AppCatalogueCapacitor
+            {...catalogueProps}
+            isNative={isNative}
+            openToolbar={openToolbar}
+          />
         ) : (
-          <AppCataloguePage {...catalogueProps} openToolbar={openToolbar}/>
+          <AppCataloguePage {...catalogueProps} openToolbar={openToolbar} />
         )}
-
       </Box>
     </Stack>
   );

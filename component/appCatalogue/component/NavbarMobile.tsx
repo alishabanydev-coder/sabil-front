@@ -41,7 +41,7 @@ const NavbarMobile = ({
       >
         <Image
           className="logo"
-          src="/new-logo.webp"
+          src="/mobile-app-logo.jpg"
           alt="sabeel kids logo"
           width={70}
           height={70}

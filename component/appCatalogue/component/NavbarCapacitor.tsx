@@ -63,7 +63,7 @@ const NavbarCapacitor = ({
       >
         <Image
           aria-label="logo"
-          src="/new-logo.webp"
+          src="/mobile-app-logo.jpg"
           alt="sabeel kids logo"
           fill
           sizes="80px"
