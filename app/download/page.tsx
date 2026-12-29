@@ -8,6 +8,7 @@ import { AppButton } from "@/component/ui/AppButton";
 import { SITE_URL } from "@/lib/site";
 
 const APK_PATH = "/downloads/sabeel-kids.apk";
+const APK_HREF = `${SITE_URL}${APK_PATH}`;
 const WEB_APP_PATH = "/app";
 
 function androidAppIntent() {
@@ -68,7 +69,7 @@ const DownloadPage = async () => {
         >
           <IconButton
             component="a"
-            href={APK_PATH}
+            href={APK_HREF}
             download
             aria-label="download app"
             sx={{
@@ -135,7 +136,7 @@ const DownloadPage = async () => {
 
           <IconButton
             component="a"
-            href="/"
+            href={SITE_URL}
             aria-label="home"
             sx={{
               width: { xs: 32, sm: 36, md: 45, lg: 64 },
@@ -219,7 +220,7 @@ const DownloadPage = async () => {
           </Typography>
           <AppButton
             component="a"
-            href={APK_PATH}
+            href={APK_HREF}
             tone="primary"
             sx={{
               py: { xs: 0.6, sm: 0.8, md: 1, lg: 1.1, xl: 1.2 },

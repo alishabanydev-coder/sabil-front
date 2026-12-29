@@ -79,7 +79,7 @@ export default function AppRouteLoader() {
         }}
       >
         <Image
-          src="/mobile-app-logo.jpg"
+          src="/icon-192.webp"
           alt="logo"
           fill
           style={{

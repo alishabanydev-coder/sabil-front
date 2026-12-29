@@ -109,7 +109,7 @@ export default function NativeConnectionErrorScreen({
           }}
         >
           <Image
-            src="/mobile-app-logo.jpg"
+            src="/new-logo.webp"
             alt="Sabeel Kids"
             fill
             sizes="108px"

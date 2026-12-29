@@ -1,6 +1,11 @@
 import { AppButton } from "@/component/ui/AppButton";
-import { useNativeApp } from "@/lib/capacitor/nativeApp";
+import { isNativeApp, useNativeApp } from "@/lib/capacitor/nativeApp";
 import { Box, Modal, Slide, Typography } from "@mui/material";
+
+const DOWNLOAD_PAGE_PATH = "/download";
+// Installed apps keep sabeelkids.sabeelgroup.org inside the WebView, and they
+// do not handle intent:// URLs. A different host is opened in the phone browser.
+const NATIVE_BROWSER_DOWNLOAD_URL = "https://analytics.sabeelgroup.org/download";
 
 const BUBBLE_DURATION = ".8s";
 const BUBBLE_COLOR = "#5c0c97";
@@ -172,19 +177,14 @@ const UpdateModal = ({
   const isNative = useNativeApp();
 
   const openDownloadPage = () => {
-    const downloadUrl = new URL("/download", window.location.origin);
-
-    if (!isNative) {
-      window.location.assign(downloadUrl.href);
+    if (!isNativeApp()) {
+      window.location.assign(
+        new URL(DOWNLOAD_PAGE_PATH, window.location.origin).href
+      );
       return;
     }
 
-    // The app WebView keeps same-host pages inside the app, so hand the
-    // download page to the phone's browser instead.
-    const scheme = downloadUrl.protocol.replace(":", "");
-    window.location.href = `intent://${downloadUrl.host}${downloadUrl.pathname}#Intent;scheme=${scheme};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;S.browser_fallback_url=${encodeURIComponent(
-      downloadUrl.href
-    )};end`;
+    window.location.assign(NATIVE_BROWSER_DOWNLOAD_URL);
   };
 
   return (

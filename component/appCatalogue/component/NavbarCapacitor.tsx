@@ -47,7 +47,6 @@ const NavbarCapacitor = ({
         alignItems: "center",
         px: 2,
         gap: 1.5,
-        // pl: "max(16px, env(safe-area-inset-left))",
         pr: "max(16px, env(safe-area-inset-right))",
         pt: "env(safe-area-inset-top)",
       }}
@@ -63,7 +62,7 @@ const NavbarCapacitor = ({
       >
         <Image
           aria-label="logo"
-          src="/mobile-app-logo.jpg"
+          src="/new-logo.webp"
           alt="sabeel kids logo"
           fill
           sizes="80px"
