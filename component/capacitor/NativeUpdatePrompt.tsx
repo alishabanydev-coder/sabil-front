@@ -3,12 +3,47 @@
 import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import UpdateModal from "@/component/appCatalogue/component/UpdateModal/UpdateModal";
-import {
-  dismissUpdate,
-  getAvailableAppUpdate,
-  wasUpdateDismissed,
-  type AppUpdateInfo,
-} from "@/lib/appUpdate";
+import { getAvailableAppUpdate, type AppUpdateInfo } from "@/lib/appUpdate";
+
+function catalogueCardsAreVisible() {
+  if (document.querySelector('[aria-busy="true"]')) {
+    return false;
+  }
+
+  return Boolean(
+    document.querySelector('[role="button"][aria-label^="Watch "]') ||
+      document.querySelector('[aria-label^="catalogue page card "]')
+  );
+}
+
+function waitForCatalogueCards(signal: { cancelled: boolean }) {
+  return new Promise<void>((resolve) => {
+    if (catalogueCardsAreVisible()) {
+      resolve();
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      if (signal.cancelled) {
+        observer.disconnect();
+        resolve();
+        return;
+      }
+
+      if (!catalogueCardsAreVisible()) {
+        return;
+      }
+
+      observer.disconnect();
+      resolve();
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  });
+}
 
 export default function NativeUpdatePrompt() {
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
@@ -19,12 +54,18 @@ export default function NativeUpdatePrompt() {
       return;
     }
 
-    let cancelled = false;
+    const signal = { cancelled: false };
 
     const checkForUpdate = async () => {
+      await waitForCatalogueCards(signal);
+
+      if (signal.cancelled) {
+        return;
+      }
+
       const latest = await getAvailableAppUpdate();
 
-      if (cancelled || !latest || wasUpdateDismissed(latest.versionCode)) {
+      if (signal.cancelled || !latest) {
         return;
       }
 
@@ -34,29 +75,14 @@ export default function NativeUpdatePrompt() {
 
     void checkForUpdate();
 
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        void checkForUpdate();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisible);
-
     return () => {
-      cancelled = true;
-      document.removeEventListener("visibilitychange", onVisible);
+      signal.cancelled = true;
     };
   }, []);
 
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen && updateInfo) {
-        dismissUpdate(updateInfo.versionCode);
-      }
-      setOpen(nextOpen);
-    },
-    [updateInfo]
-  );
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    setOpen(nextOpen);
+  }, []);
 
   if (!updateInfo) {
     return null;

@@ -2,7 +2,6 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 
 export const APP_UPDATE_JSON_PATH = "/app-update.json";
-export const APP_UPDATE_DISMISS_KEY = "sabeelKidsUpdateDismissedVersion";
 
 export type AppUpdateInfo = {
   versionCode: number;
@@ -67,20 +66,4 @@ export async function getAvailableAppUpdate(): Promise<AppUpdateInfo | null> {
   }
 
   return latest;
-}
-
-export function wasUpdateDismissed(versionCode: number) {
-  try {
-    return localStorage.getItem(APP_UPDATE_DISMISS_KEY) === String(versionCode);
-  } catch {
-    return false;
-  }
-}
-
-export function dismissUpdate(versionCode: number) {
-  try {
-    localStorage.setItem(APP_UPDATE_DISMISS_KEY, String(versionCode));
-  } catch {
-    // Ignore storage failures; the dialog can show again next launch.
-  }
 }
