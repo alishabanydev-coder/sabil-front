@@ -8,9 +8,6 @@ import {
 } from "@mui/material";
 import type { PaletteOptions } from "@mui/material/styles";
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v13-appRouter";
-// import { faIR } from "@mui/material/locale";
-// import { faIR as DataTableFa } from "@mui/x-data-grid/locales";
-// import { faIR as DateFaIR } from "@mui/x-date-pickers/locales";
 
 const fontStack = [
   'Baloo',
@@ -140,9 +137,6 @@ const appTheme = createTheme(
     },
     palette,
   },
-  // faIR,
-  // DateFaIR,
-  // DataTableFa
 );
 
 type MUIThemeProviderProps = {
