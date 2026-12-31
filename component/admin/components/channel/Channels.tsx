@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  Box,
   Button,
   CircularProgress,
   Divider,
@@ -23,8 +24,11 @@ import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import ChannelThumbnailPreviewModal from "./component/ChannelThumbnailPreviewModal";
 import ChannelVideoModal from "./component/ChannelVideoModal";
 import ProjectYouTubeAddOverlay from "./ProjectYouTubeAddOverlay";
-import UpdateIcon from "@mui/icons-material/Update";
+import CancelPresentationRoundedIcon from "@mui/icons-material/CancelPresentationRounded";
 import AddIcon from "@mui/icons-material/Add";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import Image from "next/image";
+import ChannelPlaylistModal from "./component/ChannelPlaylistModal";
 
 const YOUTUBE_AUTO_SYNC_OPTIONS: {
   mode: YouTubeAutoSyncMode;
@@ -227,78 +231,6 @@ const Channels = () => {
                 px: 1,
               }}
             >
-              <List
-                component="nav"
-                aria-label="YouTube auto sync"
-                sx={{
-                  p: 0,
-                  bgcolor: "transparent",
-                  border: (theme) =>
-                    `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
-                  borderRadius: 2,
-                }}
-              >
-                <ListItemButton
-                  id="youtube-auto-sync-button"
-                  aria-haspopup="listbox"
-                  aria-controls="youtube-auto-sync-menu"
-                  aria-expanded={youtubeAutoSyncMenuOpen}
-                  disabled={selectedProject === null || isSavingYouTubeAutoSync}
-                  onClick={(event) => {
-                    setYoutubeAutoSyncAnchor(event.currentTarget);
-                  }}
-                  sx={{ borderRadius: 1, py: 0.25, px: 1, minHeight: 0 }}
-                >
-                  <ListItemText
-                    primary="YouTube auto sync"
-                    secondary={
-                      isSavingYouTubeAutoSync
-                        ? "Saving..."
-                        : youtubeAutoSyncLabel
-                    }
-                    slotProps={{
-                      primary: { variant: "caption", sx: { lineHeight: 1.2 } },
-                      secondary: {
-                        variant: "body2",
-                        sx: {
-                          fontWeight: 600,
-                          lineHeight: 1.2,
-                          color: "primary.main",
-                        },
-                      },
-                    }}
-                  />
-                  <KeyboardArrowDownIcon color="secondary" />
-                </ListItemButton>
-              </List>
-              <Menu
-                id="youtube-auto-sync-menu"
-                anchorEl={youtubeAutoSyncAnchor}
-                open={youtubeAutoSyncMenuOpen}
-                onClose={() => setYoutubeAutoSyncAnchor(null)}
-                slotProps={{
-                  list: {
-                    "aria-labelledby": "youtube-auto-sync-button",
-                    role: "listbox",
-                  },
-                }}
-              >
-                {YOUTUBE_AUTO_SYNC_OPTIONS.map((option) => (
-                  <MenuItem
-                    key={option.mode}
-                    selected={option.mode === youtubeAutoSyncMode}
-                    onClick={() => {
-                      setYoutubeAutoSyncAnchor(null);
-                      void handleSetYouTubeAutoSyncMode(option.mode);
-                    }}
-                  >
-                    {option.label}
-                  </MenuItem>
-                ))}
-              </Menu>
-
-              <Divider orientation="vertical" flexItem />
-
               {selectedProject && !isProjectYouTubeConnected ? (
                 <Button
                   variant="contained"
@@ -326,27 +258,7 @@ const Channels = () => {
                       projectAddRun?.status === "running" ||
                       projectAddRun?.status === "preparing"
                     }
-                    onClick={handleUpdateProjectVideosFromYouTube}
-                    startIcon={
-                      isUpdatingProjectVideos ? (
-                        <CircularProgress size={14} color="inherit" />
-                      ) : (
-                        <UpdateIcon />
-                      )
-                    }
-                    sx={controlBtn}
-                  >
-                    Update from YouTube
-                  </Button>
-                  <Button
-                    variant="contained"
-                    color="primary"
-                    disabled={
-                      selectedProject === null ||
-                      isUpdatingProjectVideos ||
-                      isStartingProjectAdd
-                    }
-                    onClick={handleAddProjectVideosFromYouTube}
+                    // onClick={handleUpdateProjectVideosFromYouTube} // add playlistFn
                     startIcon={
                       isStartingProjectAdd ? (
                         <CircularProgress size={14} color="inherit" />
@@ -356,28 +268,195 @@ const Channels = () => {
                     }
                     sx={controlBtn}
                   >
-                    {isStartingProjectAdd
-                      ? "Waiting for YouTube"
-                      : "Add from YouTube"}
+                    Add Playlist from YouTube
+                  </Button>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    disabled={
+                      selectedProject === null ||
+                      isUpdatingProjectVideos ||
+                      isStartingProjectAdd ||
+                      projectAddRun?.status === "running" ||
+                      projectAddRun?.status === "preparing"
+                    }
+                    // onClick={handleUpdateProjectVideosFromYouTube} // disconnectfrom YT and remove the Token
+                    startIcon={
+                      isStartingProjectAdd ? (
+                        <CircularProgress size={14} color="inherit" />
+                      ) : (
+                        <CancelPresentationRoundedIcon />
+                      )
+                    }
+                    sx={controlBtn}
+                  >
+                    Disconnect from YouTube
                   </Button>
                 </>
               )}
-
-              <Button
-                variant="contained"
-                color="primary"
-                disabled={selectedProject === null}
-                onClick={handleOpen}
-                startIcon={<AddIcon />}
-                sx={controlBtn}
-              >
-                Add Video
-              </Button>
             </Stack>
 
-            {!selectedProject ? (
+            <Stack
+              sx={{
+                width: "100%",
+                gap: 3,
+                overflow: "auto",
+                pt: 2.5,
+                pb: 2,
+                px: 2,
+              }}
+            >
+              <Stack
+                onClick={() => handleOpen()}
+                sx={{
+                  position: "relative",
+                  width: 300,
+                  pt: 2.5,
+                  gap: 0.5,
+                  cursor: "pointer",
+                  "&:hover .info-overlay": { top: 23 },
+                  "&:hover .thumbnail-container > div:nth-of-type(1)": {
+                    top: -8,
+                  },
+                  "&:hover .thumbnail-container > div:nth-of-type(2)": {
+                    top: -5,
+                  },
+                  "&:hover .thumbnail-container > div:nth-of-type(3)": {
+                    top: -2,
+                  },
+                }}
+              >
+                <Box
+                  className="thumbnail-container"
+                  sx={{
+                    position: "relative",
+                    width: "100%",
+                    aspectRatio: "16 / 9",
+                  }}
+                >
+                  <Box
+                    aria-hidden
+                    sx={{
+                      position: "absolute",
+                      top: -10,
+                      left: 28,
+                      right: 28,
+                      height: "100%",
+                      borderRadius: 3,
+                      overflow: "clip",
+                      zIndex: 0,
+                      bgcolor: "grey.500",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.6)",
+                      filter: "brightness(0.55)",
+                      transition: "top 0.1s ease",
+                    }}
+                  >
+                    <Image src={"/news1.webp"} alt="" fill sizes="30vw" />
+                  </Box>
+                  <Box
+                    aria-hidden
+                    sx={{
+                      position: "absolute",
+                      top: -5,
+                      left: 14,
+                      right: 14,
+                      height: "100%",
+                      borderRadius: 3,
+                      overflow: "clip",
+                      zIndex: 1,
+                      bgcolor: "grey.400",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.8)",
+                      filter: "brightness(0.75)",
+                      transition: "top 0.1s ease",
+                    }}
+                  >
+                    <Image src={"/news1.webp"} alt="" fill sizes="30vw" />
+                  </Box>
+                  <Box
+                    sx={{
+                      position: "relative",
+                      top: 0,
+                      width: "100%",
+                      height: "100%",
+                      borderRadius: 3,
+                      overflow: "clip",
+                      zIndex: 2,
+                      boxShadow: "0 1px 10px rgba(0,0,0,1)",
+                      transition: "top 0.1.5s ease",
+                    }}
+                  >
+                    <Image
+                      src={"/news1.webp"}
+                      alt="some-pic"
+                      fill
+                      sizes="30vw"
+                    />
+                  </Box>
+                </Box>
+
+                <Stack
+                  className="info-overlay"
+                  sx={{
+                    position: "absolute",
+                    zIndex: 2,
+                    top: 25,
+                    left: 5,
+                    gap: 0.5,
+                    bgcolor: "rgba(0,0,0,0.7)",
+                    px: 1,
+                    py: 0.5,
+                    borderRadius: 2,
+                    "& svg": {
+                      fontSize: 16,
+                    },
+                    "& p": {
+                      fontSize: 14,
+                    }
+                  }}
+                >
+                  <Stack
+                    sx={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      color: "white",
+                      gap: 0.5,
+                    }}
+                  >
+                    <CheckCircleOutlinedIcon />
+                    <Typography>Auto Update</Typography>
+                  </Stack>
+                  <Stack
+                    sx={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      color: "white",
+
+                      gap: 0.5,
+                    }}
+                  >
+                    <CheckCircleOutlinedIcon />
+                    <Typography>Auto Add</Typography>
+                  </Stack>
+                </Stack>
+
+                <Stack direction={"row"}>
+                  <Typography
+                    sx={{
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: "text.primary",
+                      mx: 1,
+                    }}
+                  >
+                    News 1
+                  </Typography>
+                </Stack>
+              </Stack>
+            </Stack>
+
+            {/* {!selectedProject ? (
               <Typography color="text.secondary" variant="body2">
-                Select a project to view videos.
+                Select a project to view Playlist.
               </Typography>
             ) : videosLoading ? (
               <CircularProgress size={28} />
@@ -387,182 +466,15 @@ const Channels = () => {
               </Typography>
             ) : seasons.length === 0 ? (
               <Typography color="text.secondary" variant="body2">
-                No videos uploaded for this project.
+                No Playlist uploaded for this project.
               </Typography>
             ) : (
               <Stack
                 sx={{ width: "100%", gap: 3, overflow: "auto", pt: 1, pb: 2 }}
               >
-                {seasons.map((seasonNumber) => (
-                  <Stack
-                    key={seasonNumber}
-                    sx={{
-                      width: "100%",
-                      alignItems: "center",
-                      gap: 1.5,
-                      textAlign: "center",
-                    }}
-                  >
-                    <Divider flexItem sx={{ width: "100%" }}>
-                      <Stack
-                        component={motion.div}
-                        direction="row"
-                        whileHover={{ scale: 1.01 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handleToggleSeason(seasonNumber)}
-                        sx={{
-                          gap: 1,
-                          alignItems: "center",
-                          px: 2,
-                          py: 0.75,
-                          borderRadius: 999,
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Typography
-                          color={
-                            selectedSeason !== seasonNumber
-                              ? "common.white"
-                              : "error"
-                          }
-                          variant="body2"
-                          sx={{ fontWeight: 700 }}
-                        >
-                          Season {seasonNumber}
-                        </Typography>
-
-                        <IconButton size="small">
-                          <motion.span
-                            animate={{
-                              rotate: selectedSeason === seasonNumber ? 180 : 0,
-                            }}
-                            transition={{ duration: 0.2 }}
-                            style={{ display: "flex" }}
-                          >
-                            {selectedSeason === seasonNumber ? (
-                              <KeyboardArrowUpIcon />
-                            ) : (
-                              <KeyboardArrowDownIcon />
-                            )}
-                          </motion.span>
-                        </IconButton>
-                      </Stack>
-                    </Divider>
-                    <AnimatePresence initial={false}>
-                      {selectedSeason === seasonNumber && (
-                        <Stack
-                          component={motion.div}
-                          key={`season-${seasonNumber}-videos`}
-                          direction="row"
-                          initial={{ height: 0, opacity: 0, y: -10 }}
-                          animate={{ height: "auto", opacity: 1, y: 0 }}
-                          exit={{ height: 0, opacity: 0, y: -10 }}
-                          transition={{ duration: 0.28, ease: "easeOut" }}
-                          sx={{
-                            position: "relative",
-                            gap: 2,
-                            flexWrap: "wrap",
-                            justifyContent: "center",
-                            overflow: "visible",
-                            py: 1,
-                          }}
-                        >
-                          {videosBySeason[seasonNumber].map((video, index) => (
-                            <Stack
-                              component={motion.div}
-                              onClick={() => {
-                                handleSelectedVideo(video);
-                              }}
-                              key={video._id || video.id}
-                              initial={{ opacity: 0, y: 16, scale: 0.94 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              transition={{
-                                delay: index * 0.04,
-                                duration: 0.08,
-                              }}
-                              whileHover={{ y: -4, scale: 1.01 }}
-                              sx={{
-                                position: "relative",
-                                width: 180,
-                                gap: 1,
-                                alignItems: "center",
-                                textAlign: "center",
-                                p: 1,
-                                cursor: "pointer",
-                                borderRadius: 2,
-                                filter:
-                                  video.isPublished === false
-                                    ? "grayscale(100%)"
-                                    : "none",
-                                transition: "all 0.3s ease",
-                                backgroundColor: "background.paper",
-                                boxShadow: "0 10px 28px rgba(0,0,0,0.12)",
-                                opacity: video.isPublished === false ? 0.55 : 1,
-                              }}
-                            >
-                              <Stack
-                                direction="row"
-                                sx={{
-                                  gap: 1,
-                                  alignItems: "center",
-                                  width: "100%",
-                                  overflow: "hidden",
-                                  aspectRatio: "16 / 9",
-                                }}
-                              >
-                                <img
-                                  src={video.thumbnail}
-                                  alt={video.title}
-                                  style={{
-                                    width: "100%",
-                                    height: "100%",
-                                    filter:
-                                      video.isPublished === false
-                                        ? "blur(1px)"
-                                        : "none",
-                                    objectFit: "contain",
-                                    borderRadius: "8px",
-                                  }}
-                                />
-                              </Stack>
-                              <Typography variant="body2">
-                                {`${video.episode
-                                  .toString()
-                                  .padStart(2, "0")} - ${video.title}`}
-                              </Typography>
-                              {video.isPublished === false ? (
-                                <Stack
-                                  sx={{
-                                    position: "absolute",
-                                    bottom: 0,
-                                    left: 0,
-                                    width: "100%",
-                                    height: "100%",
-                                    justifyContent: "center",
-                                    alignItems: "center",
-                                    textAlign: "center",
-                                  }}
-                                >
-                                  <Typography
-                                    variant="caption"
-                                    sx={{
-                                      color: "text.secondary",
-                                      fontWeight: 700,
-                                    }}
-                                  >
-                                    Hidden from public
-                                  </Typography>
-                                </Stack>
-                              ) : null}
-                            </Stack>
-                          ))}
-                        </Stack>
-                      )}
-                    </AnimatePresence>
-                  </Stack>
-                ))}
+               
               </Stack>
-            )}
+            )} */}
           </Stack>
           {projectAddOverlayOpen && projectAddRun ? (
             <ProjectYouTubeAddOverlay
@@ -573,7 +485,12 @@ const Channels = () => {
         </Stack>
       </Stack>
 
-      <ChannelVideoModal
+      <ChannelPlaylistModal
+        open={open}
+        handleClose={handleClose}
+      />
+
+      {/* <ChannelVideoModal
         activeThumbnailPreviewUrl={activeThumbnailPreviewUrl}
         commentCount={commentCount}
         description={description}
@@ -613,7 +530,7 @@ const Channels = () => {
         title={title}
         videoUrl={videoUrl}
         viewCount={viewCount}
-      />
+      /> */}
 
       <ChannelThumbnailPreviewModal
         activeThumbnailPreviewUrl={activeThumbnailPreviewUrl}
@@ -625,3 +542,242 @@ const Channels = () => {
 };
 
 export default Channels;
+
+// <List
+//   component="nav"
+//   aria-label="YouTube auto sync"
+//   sx={{
+//     p: 0,
+//     bgcolor: "transparent",
+//     border: (theme) =>
+//       `1px solid ${alpha(theme.palette.primary.main, 0.4)}`,
+//     borderRadius: 2,
+//   }}
+// >
+//   <ListItemButton
+//     id="youtube-auto-sync-button"
+//     aria-haspopup="listbox"
+//     aria-controls="youtube-auto-sync-menu"
+//     aria-expanded={youtubeAutoSyncMenuOpen}
+//     disabled={selectedProject === null || isSavingYouTubeAutoSync}
+//     onClick={(event) => {
+//       setYoutubeAutoSyncAnchor(event.currentTarget);
+//     }}
+//     sx={{ borderRadius: 1, py: 0.25, px: 1, minHeight: 0 }}
+//   >
+//     <ListItemText
+//       primary="YouTube auto sync"
+//       secondary={
+//         isSavingYouTubeAutoSync
+//           ? "Saving..."
+//           : youtubeAutoSyncLabel
+//       }
+//       slotProps={{
+//         primary: { variant: "caption", sx: { lineHeight: 1.2 } },
+//         secondary: {
+//           variant: "body2",
+//           sx: {
+//             fontWeight: 600,
+//             lineHeight: 1.2,
+//             color: "primary.main",
+//           },
+//         },
+//       }}
+//     />
+//     <KeyboardArrowDownIcon color="secondary" />
+//   </ListItemButton>
+// </List>
+// <Menu
+//   id="youtube-auto-sync-menu"
+//   anchorEl={youtubeAutoSyncAnchor}
+//   open={youtubeAutoSyncMenuOpen}
+//   onClose={() => setYoutubeAutoSyncAnchor(null)}
+//   slotProps={{
+//     list: {
+//       "aria-labelledby": "youtube-auto-sync-button",
+//       role: "listbox",
+//     },
+//   }}
+// >
+//   {YOUTUBE_AUTO_SYNC_OPTIONS.map((option) => (
+//     <MenuItem
+//       key={option.mode}
+//       selected={option.mode === youtubeAutoSyncMode}
+//       onClick={() => {
+//         setYoutubeAutoSyncAnchor(null);
+//         void handleSetYouTubeAutoSyncMode(option.mode);
+//       }}
+//     >
+//       {option.label}
+//     </MenuItem>
+//   ))}
+// </Menu>
+
+// {seasons.map((seasonNumber) => (
+//   <Stack
+//     key={seasonNumber}
+//     sx={{
+//       width: "100%",
+//       alignItems: "center",
+//       gap: 1.5,
+//       textAlign: "center",
+//     }}
+//   >
+//     <Divider flexItem sx={{ width: "100%" }}>
+//       <Stack
+//         component={motion.div}
+//         direction="row"
+//         whileHover={{ scale: 1.01 }}
+//         whileTap={{ scale: 0.98 }}
+//         onClick={() => handleToggleSeason(seasonNumber)}
+//         sx={{
+//           gap: 1,
+//           alignItems: "center",
+//           px: 2,
+//           py: 0.75,
+//           borderRadius: 999,
+//           cursor: "pointer",
+//         }}
+//       >
+//         <Typography
+//           color={
+//             selectedSeason !== seasonNumber
+//               ? "common.white"
+//               : "error"
+//           }
+//           variant="body2"
+//           sx={{ fontWeight: 700 }}
+//         >
+//           Season {seasonNumber}
+//         </Typography>
+
+//         <IconButton size="small">
+//           <motion.span
+//             animate={{
+//               rotate: selectedSeason === seasonNumber ? 180 : 0,
+//             }}
+//             transition={{ duration: 0.2 }}
+//             style={{ display: "flex" }}
+//           >
+//             {selectedSeason === seasonNumber ? (
+//               <KeyboardArrowUpIcon />
+//             ) : (
+//               <KeyboardArrowDownIcon />
+//             )}
+//           </motion.span>
+//         </IconButton>
+//       </Stack>
+//     </Divider>
+//     <AnimatePresence initial={false}>
+//       {selectedSeason === seasonNumber && (
+//         <Stack
+//           component={motion.div}
+//           key={`season-${seasonNumber}-videos`}
+//           direction="row"
+//           initial={{ height: 0, opacity: 0, y: -10 }}
+//           animate={{ height: "auto", opacity: 1, y: 0 }}
+//           exit={{ height: 0, opacity: 0, y: -10 }}
+//           transition={{ duration: 0.28, ease: "easeOut" }}
+//           sx={{
+//             position: "relative",
+//             gap: 2,
+//             flexWrap: "wrap",
+//             justifyContent: "center",
+//             overflow: "visible",
+//             py: 1,
+//           }}
+//         >
+//           {videosBySeason[seasonNumber].map((video, index) => (
+//             <Stack
+//               component={motion.div}
+//               onClick={() => {
+//                 handleSelectedVideo(video);
+//               }}
+//               key={video._id || video.id}
+//               initial={{ opacity: 0, y: 16, scale: 0.94 }}
+//               animate={{ opacity: 1, y: 0, scale: 1 }}
+//               transition={{
+//                 delay: index * 0.04,
+//                 duration: 0.08,
+//               }}
+//               whileHover={{ y: -4, scale: 1.01 }}
+//               sx={{
+//                 position: "relative",
+//                 width: 180,
+//                 gap: 1,
+//                 alignItems: "center",
+//                 textAlign: "center",
+//                 p: 1,
+//                 cursor: "pointer",
+//                 borderRadius: 2,
+//                 filter:
+//                   video.isPublished === false
+//                     ? "grayscale(100%)"
+//                     : "none",
+//                 transition: "all 0.3s ease",
+//                 backgroundColor: "background.paper",
+//                 boxShadow: "0 10px 28px rgba(0,0,0,0.12)",
+//                 opacity: video.isPublished === false ? 0.55 : 1,
+//               }}
+//             >
+//               <Stack
+//                 direction="row"
+//                 sx={{
+//                   gap: 1,
+//                   alignItems: "center",
+//                   width: "100%",
+//                   overflow: "hidden",
+//                   aspectRatio: "16 / 9",
+//                 }}
+//               >
+//                 <img
+//                   src={video.thumbnail}
+//                   alt={video.title}
+//                   style={{
+//                     width: "100%",
+//                     height: "100%",
+//                     filter:
+//                       video.isPublished === false
+//                         ? "blur(1px)"
+//                         : "none",
+//                     objectFit: "contain",
+//                     borderRadius: "8px",
+//                   }}
+//                 />
+//               </Stack>
+//               <Typography variant="body2">
+//                 {`${video.episode
+//                   .toString()
+//                   .padStart(2, "0")} - ${video.title}`}
+//               </Typography>
+//               {video.isPublished === false ? (
+//                 <Stack
+//                   sx={{
+//                     position: "absolute",
+//                     bottom: 0,
+//                     left: 0,
+//                     width: "100%",
+//                     height: "100%",
+//                     justifyContent: "center",
+//                     alignItems: "center",
+//                     textAlign: "center",
+//                   }}
+//                 >
+//                   <Typography
+//                     variant="caption"
+//                     sx={{
+//                       color: "text.secondary",
+//                       fontWeight: 700,
+//                     }}
+//                   >
+//                     Hidden from public
+//                   </Typography>
+//                 </Stack>
+//               ) : null}
+//             </Stack>
+//           ))}
+//         </Stack>
+//       )}
+//     </AnimatePresence>
+//   </Stack>
+// ))}
